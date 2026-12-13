@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{3C245AC1-BA37-4268-826C-8E0A73C45872}" Name="Yozakura" Manufacturer="Yozakura" Version="0.1.0" Language="1033" UpgradeCode="{878327CA-0733-40B5-A317-5EA3699A5023}">
+    <Package InstallerVersion="500" InstallScope="perUser" InstallPrivileges="limited" Compressed="yes" Platform="x64" Manufacturer="Yozakura" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Yozakura is already installed." />
+    <Media Id="1" Cabinet="Yozakura.cab" EmbedCab="yes" />
+    <Icon Id="Bloom.ico" SourceFile="work\Bloom.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Bloom.ico"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="ARPNOREPAIR" Value="1"/>
+    <Property Id="PANELS" Value="0" Secure="yes"/>
+    <Property Id="LOCALE" Value="en" Secure="yes"/>
+    <Property Id="DESKTOPLINK" Secure="yes"/>
+    <Property Id="SIGNINLINK" Secure="yes"/>
+    <Property Id="INSTALLDIR" Secure="yes"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+
+          <Directory Id="INSTALLDIR" Name="Yozakura">
+            <Component Id="App" Guid="{79F14348-D744-461B-BF24-5BC2E7069FCF}" Win64="yes">
+              <File Id="Exe" Source="bin\Yozakura.exe" />
+              <RemoveFolder Id="RemoveAppDir" Directory="INSTALLDIR" On="uninstall"/>
+              <RegistryValue Root="HKCU" Key="Software\Yozakura\Setup" Name="Path" KeyPath="yes" Type="string" Value="[INSTALLDIR]Yozakura.exe" />
+              <RegistryValue Root="HKCU" Key="Software\Yozakura\Setup" Name="Locale" Type="string" Value="[LOCALE]" />
+              <RegistryValue Root="HKCU" Key="Software\Yozakura\Setup" Name="Panels" Type="string" Value="[PANELS]" />
+            </Component>
+          </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartLink" Guid="{FF6D6948-BFE8-403D-B83F-BA6F5C979AAC}" Win64="yes">
+          <Shortcut Id="Entry" Name="Yozakura" Target="[INSTALLDIR]Yozakura.exe" WorkingDirectory="INSTALLDIR" Icon="Bloom.ico"/>
+          <RegistryValue Root="HKCU" Key="Software\Yozakura\Setup" Name="Start" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopLink" Guid="{879F89C7-364F-4782-9B33-5F32A91B5FB3}" Win64="yes">
+          <Condition>DESKTOPLINK = "1"</Condition>
+          <Shortcut Id="Desktop" Name="Yozakura" Target="[INSTALLDIR]Yozakura.exe" WorkingDirectory="INSTALLDIR" Icon="Bloom.ico"/>
+          <RegistryValue Root="HKCU" Key="Software\Yozakura\Setup" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+      <Directory Id="StartupFolder">
+        <Component Id="SignInLink" Guid="{737161D7-2362-4F47-B059-E74168620A35}" Win64="yes">
+          <Condition>SIGNINLINK = "1"</Condition>
+          <Shortcut Id="Logon" Name="Yozakura" Target="[INSTALLDIR]Yozakura.exe" Arguments="--resume" WorkingDirectory="INSTALLDIR" Icon="Bloom.ico"/>
+          <RegistryValue Root="HKCU" Key="Software\Yozakura\Setup" Name="SignIn" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Title="Yozakura" Level="1">
+      <ComponentRef Id="App"/><ComponentRef Id="StartLink"/><ComponentRef Id="DesktopLink"/><ComponentRef Id="SignInLink"/>
+    </Feature>
+  </Product>
+</Wix>
