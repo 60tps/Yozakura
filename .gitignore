@@ -1,0 +1,8 @@
+/target/
+*.log
+*.err
+*.tmp
+*.exe
+*.pdb
+settings.json
+runtime.log

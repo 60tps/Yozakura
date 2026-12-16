@@ -1,77 +1,43 @@
 # Yozakura
 
-[Polski](docs/PL.md) · [Français](docs/FR.md) · [Build from source](BUILD.md)
+A desktop and taskbar for Windows 11, written in Rust. Search your apps, control music and check notifications from the desktop. Use the classic theme or turn on Liquid Glass for live refraction.
 
-Yozakura puts a clock, weather and music controls on your Windows 11 desktop. You can keep the Windows menus you use and switch just the ones you want. For example, if you only want the calendar below, select **Notifications and calendar** during setup and leave the other boxes empty.
+**[Download Yozakura 2.0.0 for Windows x64](https://github.com/60tps/Yozakura/releases/download/v2.0.0/Yozakura-Setup-2.0.0.exe)** · [Polski](docs/PL.md) · [Français](docs/FR.md) · [Build instructions](BUILD.md)
 
-![Yozakura settings with the default colors](demo/Desktop.png)
-
-## Which file should I download?
-
-Look for these files under **Releases**. If you downloaded the source ZIP, follow the [build instructions](BUILD.md).
-
-| File | What happens when you open it |
-| --- | --- |
-| **Yozakura-Setup.exe** | Installs for your Windows account. You choose the folder, shortcuts, panels and whether Yozakura starts when you sign in. |
-| **Yozakura.exe** | Opens the portable edition's settings. Click **Start Yozakura** to put the widgets on your desktop. |
-| **Yozakura-Demo.exe** | Shows six sample screens. Use the tabs or arrow keys to browse. Press Esc to close. The controls in the pictures don't change anything. |
-
-Use Windows 11 x64 with .NET Framework 4.8. The executables are unsigned. You only need one edition running at a time.
+![Yozakura setup](docs/setup.png)
 
 ## First launch
 
-![English setup window](docs/Setup-en.png)
+1. Close any running copy of Yozakura, including the old C# app. If you enabled its sign-in shortcut, disable it before enabling the new one.
+2. Run `Yozakura-Setup-2.0.0.exe`. Setup starts in English. You can switch to Polish or French in the top right. The desktop shortcut and automatic startup are optional.
+3. Choose **Open Yozakura** or launch **Yozakura 2** from Start. Press **Ctrl + Alt + Y** to change the app language, taskbar, wallpaper and colors.
 
-The installer creates a Start menu shortcut. The desktop shortcut and sign-in option are off by default. Leave **Launch after installation** checked to start the desktop immediately. Otherwise open Yozakura from Start and click **Start Yozakura**.
+Setup installs for your account only. The installer is unsigned. Compare its SHA-256 hash with the file attached to the [release](https://github.com/60tps/Yozakura/releases/tag/v2.0.0) before running it.
 
-Press **Ctrl + Alt + Y** to open settings while Yozakura is running. You can also right-click the flower in the system tray.
+## Using the desktop
 
-- **Locations** starts empty. Pick a city for the weather and another for the second clock, or leave either blank. Your main clock follows Windows.
-- **Wallpaper** plays a local video on the main display. Keep the file where you selected it. Choose **Windows wallpaper** to stop playback. No video is bundled.
-- **Colors** lets you try a preset or enter individual hex values. Click **Apply** to save.
-- **Dynamic Island** opens when you move the pointer to the top center of the screen. Media controls depend on what the player exposes to Windows.
-
-[Colors](demo/Colors.png) · [Dynamic Island](demo/Island.png) · [Locations](demo/Locations.png)
-
-## Windows menus
-
-| Quick settings | Notifications |
+| Shortcut | Action |
 | --- | --- |
-| ![Quick settings with sample music](demo/Controls.png) | ![Calendar and sample notifications](demo/Center.png) |
+| Ctrl + Alt + Y | Open settings |
+| Ctrl + Alt + T | Switch between the Yozakura and Windows taskbars |
+| Ctrl + Alt + W | Show or hide desktop widgets |
+| Ctrl + Alt + P | Pause or resume the wallpaper |
+| Ctrl + Alt + G | Toggle the hardware monitor |
+| Win, Win + S, Win + A | Start, search, quick settings |
+| Win + V, Win + N | Clipboard history, notifications |
 
-In the tray menu, **Use Yozakura for Windows controls** turns the chosen group of shortcuts on or off. If you selected no groups during setup, turning it on enables all four. This is also how to enable them in the portable edition.
+Windows shortcuts depend on your settings. With the custom taskbar enabled, a second process restores the Windows taskbar if the desktop process exits unexpectedly.
 
-| Panel | Shortcut |
-| --- | --- |
-| Start and Search | Win or Win + S |
-| Quick settings and mixer | Win + A or Win + Ctrl + V |
-| Clipboard history | Win + V |
-| Notifications and calendar | Win + N |
+Choose a local video in **Wallpaper**. Set your weather location and second clock in **Locations**. Neither is preconfigured on a fresh install. Music controls depend on the player’s Windows media session. CPU temperature needs a compatible sensor provider. No wallpaper, player or hardware utility is bundled.
 
-Click the date to fold the calendar. Click a notification to read more. The × dismisses it in Windows too. Shift-click the taskbar clock for the Windows panel if you need an app's reply button or another action.
+## Privacy and removal
 
-## If something looks empty
+Settings live in `%LOCALAPPDATA%\Yozakura-Rust\settings.json`. On the first run, Yozakura can read existing settings from the older app on the same PC.
 
-Windows clipboard history needs to be enabled in **Settings → System → Clipboard**. Only enable it if you want Windows to keep copied items. Windows also needs to allow notification access. Some monitors don't expose brightness controls. Temperature readings depend on the hardware and optional software such as Core Temp, which is not included.
+Liquid Glass samples the screen behind its panels locally. These samples are not uploaded or saved. Visible panels can appear on a stream, including notification text. Weather searches and forecasts use [Open-Meteo](https://open-meteo.com/). Clipboard and notification features use Windows permissions.
 
-## What stays on your computer?
+Choose **Desktop → Exit**, then remove **Yozakura 2** in Windows **Settings → Apps → Installed apps**. Your preferences remain on disk.
 
-Settings, saved palettes, video paths, app indexes and logs go into a local folder. The portable and installed editions keep separate profiles. The portable edition still writes settings to your Windows account.
+## Previous version
 
-| Edition | Profile |
-| --- | --- |
-| Installed | `%LOCALAPPDATA%\YozakuraInstalled` |
-| Portable | `%LOCALAPPDATA%\YozakuraPublic` |
-
-Keep those folders private. Before reporting a problem, remove personal paths and message previews from screenshots or logs.
-
-City searches send your query to [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api). Forecasts use your chosen coordinates and time zone with [Open-Meteo](https://open-meteo.com/). No city is selected for you.
-
-## Removing Yozakura
-
-If you enabled the animated cursor or floating taskbar, switch them off first. Choose **Exit** from the tray. For the installed edition, go to **Windows Settings → Apps → Installed apps → Yozakura → Uninstall**. For the portable edition, remove the executable. Your profile stays on disk so you can reuse it later.
-
-To change the installed panel selection, uninstall and run setup again. The tray switch controls the whole selection.
-
-[Version 0.1.0 release notes](RELEASES.md) · [Reporting a bug](CONTRIBUTING.md)
-
+The [C# source](https://github.com/60tps/Yozakura/tree/legacy-csharp) is preserved under `legacy-csharp`. Version 2 installs separately. Run only one desktop instance at a time.

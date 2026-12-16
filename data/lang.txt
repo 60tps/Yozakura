@@ -1,0 +1,407 @@
+ with | na | par 
+Accent|Akcent|Accent
+Access unavailable|Brak dostępu|Accès refusé
+Action unavailable|Akcja niedostępna|Action indisponible
+Adapter unavailable|Karta niedostępna|Carte indisponible
+Advanced|Zaawansowane|Avancé
+Album artwork|Okładki albumów|Pochettes d’album
+All apps|Wszystkie aplikacje|Toutes les applications
+Always visible|Zawsze widoczny|Toujours visible
+Animated cursor|Animowany kursor|Curseur animé
+Animation duration|Czas animacji|Durée des animations
+App launcher|Wyszukiwarka aplikacji|Lanceur d’applications
+App unavailable|Aplikacja niedostępna|Application indisponible
+App volume|Głośność aplikacji|Volume des applications
+Appearance|Wygląd|Apparence
+Applied|Zastosowano|Modifications appliquées
+Apply|Zastosuj|Appliquer
+Arrange active window|Ułóż aktywne okno|Placer la fenêtre active
+Artwork colors|Kolory z okładki|Couleurs de la pochette
+Audio disconnected|Odłączono audio|Audio déconnecté
+Audio output|Wyjście audio|Sortie audio
+Audio switch unavailable|Nie można zmienić wyjścia|Sortie indisponible
+Audio waveform|Wizualizacja dźwięku|Visualisation audio
+Audio, microphone, Wi-Fi, Bluetooth and downloads|Dźwięk, mikrofon, Wi-Fi, Bluetooth i pobrane pliki|Son, microphone, Wi-Fi, Bluetooth et téléchargements
+Automatic|Auto|Auto
+Available networks|Dostępne sieci|Réseaux disponibles
+Background|Tło|Arrière-plan
+Behavior|Zachowanie|Comportement
+Bluetooth access denied|Brak dostępu do Bluetooth|Accès Bluetooth refusé
+Bluetooth devices|Urządzenia Bluetooth|Appareils Bluetooth
+Bluetooth is off|Bluetooth jest wyłączony|Bluetooth désactivé
+Blur|Rozmycie|Flou
+Break complete|Koniec przerwy|Fin de la pause
+Break|Przerwa|Pause
+Brightness|Jasność|Luminosité
+Buttons and fields|Przyciski i pola|Boutons et champs
+Buttons|Przyciski|Boutons
+Calculator|Kalkulator|Calculatrice
+Cancel|Anuluj|Annuler
+Cannot play this video|Nie można odtworzyć filmu. Spróbuj MP4 z kodekiem H.264.|Lecture impossible. Essayez un fichier MP4 en H.264.
+Center icons|Wyśrodkuj ikony|Centrer les icônes
+Center|Środek|Centre
+Changes apply immediately to Yozakura.|Zmiana od razu obejmie całą Yozakurę.|La langue de Yozakura change immédiatement.
+Check Spotifast|Sprawdź Spotifast|Vérifiez Spotifast
+Checking|Sprawdzanie|Vérification
+Choose a local video. It stays in its current folder.|Wybierz film z dysku. Plik zostanie w swoim folderze.|Choisissez une vidéo locale. Le fichier reste dans son dossier.
+Choose icon…|Wybierz ikonę…|Choisir une icône…
+Choose stars in All apps to add favorites|Dodaj aplikacje do ulubionych, klikając gwiazdki na liście.|Cliquez sur une étoile pour ajouter un favori.
+Choose video|Wybierz film|Choisir une vidéo
+Cinema mode|Tryb kinowy|Mode cinéma
+Cinema|Kino|Cinéma
+City or country|Miasto lub kraj|Ville ou pays
+Clear location|Usuń lokalizację|Effacer le lieu
+Clear sky|Bezchmurnie|Ciel dégagé
+Clipboard busy|Schowek jest zajęty|Presse-papiers occupé
+Clipboard search|Szukaj w schowku|Recherche de texte
+Clipboard|Schowek|Presse-papiers
+Clock and widgets|Zegar i widżety|Horloge et widgets
+Clock|Zegar|Horloge
+Close window|Zamknij okno|Fermer la fenêtre
+Colors|Kolory|Couleurs
+Connected|Połączono|Connecté
+Context menus|Menu kontekstowe|Menus contextuels
+Controls|Panel|Réglages
+Copied|Skopiowano|Copié
+Core Temp not started|Nie uruchomiono Core Temp|Échec du lancement de Core Temp
+Corner radius|Promień narożników|Rayon des angles
+Could not change the radio state|Nie udało się przełączyć modułu|Changement d’état impossible
+Could not open this app|Nie można uruchomić aplikacji|Ouverture impossible
+Could not read the wallpaper list|Nie udało się odczytać listy tapet|Impossible de lire la liste des fonds d’écran
+Could not save favorites|Nie zapisano ulubionych|Favoris non enregistrés
+Could not save language|Nie udało się zapisać języka|Impossible d’enregistrer la langue
+CPU temperature|Temperatura CPU|Température CPU
+CPU usage|Obciążenie CPU|Utilisation CPU
+Custom color|Kolor własny|Couleur personnalisée
+Customize|Dostosuj|Personnaliser
+Date|Data|Date
+Day|Dzień|Jour
+Default color|Kolor domyślny|Couleur par défaut
+Default|Domyślna|Par défaut
+Desktop widgets|Widżety pulpitu|Widgets du bureau
+Desktop|Pulpit|Bureau
+Device and download alerts|Urządzenia i pobieranie|Appareils et téléchargements
+Dim after sunset|Przyciemnij po zachodzie|Assombrir au crépuscule
+Disconnected|Rozłączono|Déconnecté
+Display settings|Ustawienia ekranu|Paramètres d’affichage
+Display|Ekran|Écran
+Done|Gotowe|Terminé
+Download complete|Pobrano|Téléchargé
+Drizzle|Mżawka|Bruine
+Dynamic island|Dynamiczna wyspa|Îlot dynamique
+Dynamic Island|Wyspa|Îlot dynamique
+Edge distortion|Załamanie na krawędzi|Réfraction des bords
+Enable Clipboard history in Windows Settings|Włącz historię schowka w Windows|Activez l’historique dans Windows
+End timer|Zatrzymaj minutnik|Arrêter le minuteur
+Enter a name|Wpisz nazwę|Saisissez un nom
+Enter at least two letters|Wpisz co najmniej dwie litery|Saisissez au moins deux lettres
+Exit cinema|Wyłącz kino|Quitter le cinéma
+Exit|Zamknij Yozakurę|Quitter Yozakura
+Expand on hover|Rozszerzaj po najechaniu|Agrandir au survol
+Favorites|Ulubione|Favoris
+File Explorer|Eksplorator|Explorateur
+File preview|Podgląd pliku|Aperçu du fichier
+Floating taskbar|Pływający pasek zadań|Barre des tâches flottante
+Focus / pause|Rozpocznij lub wstrzymaj|Démarrer ou suspendre
+Focus complete  ·  Take a break|Koniec sesji. Czas na przerwę|Session terminée. Faites une pause
+Focus started|Sesja rozpoczęta|Session démarrée
+Focus timer|Minutnik skupienia|Minuteur de concentration
+Focus|Skupienie|Concentration
+Fog|Mgła|Brouillard
+Follow the music as it plays.|Animuj falę w rytm muzyki.|Animer l’onde au rythme de la musique.
+Follow the output volume during playback.|Reaguj na dźwięk podczas odtwarzania.|Suivre le son pendant la lecture.
+Gaming mode|Tryb gry|Mode jeu
+Gaming|Gry|Jeu
+Glass density|Gęstość szkła|Densité du verre
+GPU temperature|Temperatura GPU|Température GPU
+GPU usage|Obciążenie GPU|Utilisation GPU
+Hidden|Ukryte|Masquées
+Hide desktop icons|Ukrywaj ikony pulpitu|Masquer les icônes du bureau
+Hide from launcher|Ukryj na liście aplikacji|Masquer dans le lanceur
+Hide widgets|Ukryj widżety|Masquer les widgets
+History settings|Historia schowka|Historique
+Hover motion|Animacja ikon|Animation au survol
+Icon size|Rozmiar ikon|Taille des icônes
+Icon spacing|Odstępy ikon|Espacement
+In progress|W toku|En cours
+Inset the taskbar and round its corners.|Dodaj margines i zaokrąglij rogi paska.|Ajouter une marge et arrondir les angles de la barre.
+Interface language|Język interfejsu|Langue de l’interface
+Island height|Wysokość wyspy|Hauteur de l’îlot
+Island width|Szerokość wyspy|Largeur de l’îlot
+Language|Język|Langue
+Left half|Lewa połowa|Moitié gauche
+Left third|Lewa ⅓|Tiers gauche
+Live backdrop · GPU refraction|Tło na żywo · refrakcja na GPU|Fond en direct · réfraction GPU
+Locations|Lokalizacje|Lieux
+Lock|Zablokuj|Verrouiller
+Looking for devices…|Szukam urządzeń…|Recherche d’appareils…
+Looking for networks…|Szukam sieci…|Recherche de réseaux…
+Low battery|Słaba bateria|Batterie faible
+Master volume|Głośność główna|Volume général
+Media|Multimedia|Médias
+Microphone muted|Mikrofon wyciszony|Micro coupé
+Microphone on|Mikrofon włączony|Micro activé
+Middle|Środek ⅓|Tiers central
+Minimize|Minimalizuj|Réduire
+Mixer|Mikser|Mixeur
+Monitor|Monitor|Moniteur
+Monitor|Wydajność|Performances
+Move left|Przesuń w lewo|Déplacer à gauche
+Move right|Przesuń w prawo|Déplacer à droite
+Move to the screen edges to show them.|Przesuń kursor do krawędzi ekranu, aby je pokazać.|Déplacez le pointeur vers les bords pour les afficher.
+Move to the top center of the screen to expand it.|Najedź na środek górnej krawędzi ekranu, aby ją rozwinąć.|Survolez le centre du bord supérieur de l’écran pour le déployer.
+Music controls|Sterowanie muzyką|Lecture audio
+Music|Muzyka|Musique
+Mute|Wyc.|Muet
+Muted playback on repeat|Odtwarzanie w pętli bez dźwięku|Lecture en boucle sans son
+Muted|Wyciszono|Son coupé
+Name already in use|Ta nazwa jest już zajęta|Ce nom est déjà utilisé
+Nearby|W pobliżu|À proximité
+New notification|Powiadomienie|Notification
+Next track|Następny utwór|Titre suivant
+Night|Noc|Nuit
+No active audio sessions|Żadna aplikacja nie odtwarza dźwięku|Aucune session audio active
+No adapter found|Nie znaleziono karty|Aucune carte détectée
+No devices found|Nie znaleziono urządzeń|Aucun appareil trouvé
+No locations found|Nie znaleziono lokalizacji|Aucun lieu trouvé
+No matching applications|Brak pasujących aplikacji|Aucune application trouvée
+No matching text|Brak pasujących wpisów|Aucun résultat
+No networks found|Nie znaleziono sieci|Aucun réseau trouvé
+Not set|Nie ustawiono|Non défini
+Notepad|Notatnik|Bloc-notes
+Notification names|Nazwy aplikacji|Noms des applications
+Notifications|Powiadomienia|Notifications
+Off|Wył.|Désactivé
+offline|brak połączenia|hors ligne
+On|Wł.|Activé
+Opacity|Krycie|Opacité
+Open file location|Otwórz lokalizację pliku|Ouvrir l’emplacement
+Open Installed apps to find and uninstall |Otworzyć listę aplikacji, aby znaleźć i odinstalować |Ouvrir la liste des applications pour désinstaller 
+Open mixer|Otwórz mikser|Ouvrir le mixeur
+Open player|Otwórz odtwarzacz|Ouvrir le lecteur
+Open windows|Otwarte okna|Fenêtres ouvertes
+Open|Otwarta|Ouvert
+Open|Otwórz|Ouvrir
+Original wallpaper|Oryginalna tapeta|Fond d’écran d’origine
+Output   ·   Clipboard   ·   Focus / pause   ·   Stop|Wyjście audio   ·   Schowek   ·   Skupienie / pauza   ·   Stop|Sortie   ·   Presse-papiers   ·   Concentration / pause   ·   Arrêt
+Output|Wyjście audio|Sortie audio
+Overcast|Pochmurno|Ciel couvert
+Paired|Sparowano|Associé
+Partly cloudy|Małe zachmurzenie|Éclaircies
+Pause or resume wallpaper|Wstrzymaj lub wznów tapetę|Suspendre ou reprendre le fond d’écran
+Pause the wallpaper behind full-screen apps.|Wstrzymuj tapetę w trybie pełnoekranowym.|Mettre le fond d’écran en pause en plein écran.
+Pause wallpaper|Wstrzymaj tapetę|Suspendre le fond d’écran
+Pause|Wstrzymaj|Suspendre
+Paused|Wstrzymano|En pause
+Performance monitor|Monitor wydajności|Moniteur de performances
+Personalization|Personalizacja|Personnalisation
+Photos|Zdjęcia|Photos
+Pin outside games|Przypnij poza grami|Afficher hors des jeux
+Pin to Start|Przypnij do Start|Épingler à Démarrer
+Pin to taskbar|Przypnij do paska|Épingler à la barre
+Pinned|Przypięte|Épinglées
+Play / Pause|Odtwórz lub wstrzymaj|Lecture ou pause
+Play a track in Spotifast|Włącz utwór w Spotifast|Lancez un titre dans Spotifast
+Playback controls unavailable|Sterowanie niedostępne|Commandes indisponibles
+Player volume unavailable|Głośność odtwarzacza niedostępna|Volume du lecteur indisponible
+Player|Odtwarzacz|Lecteur
+Power|Zasilanie|Alimentation
+Preset name|Nazwa palety|Nom de la palette
+Preset saved|Zapisano paletę|Palette enregistrée
+Presets|Palety|Palettes
+Preview unavailable for this file|Nie można wyświetlić pliku|Aperçu impossible
+Preview unavailable|Podgląd niedostępny|Aperçu indisponible
+Previous track|Poprzedni utwór|Titre précédent
+Profile|Profil|Profil
+Properties|Właściwości|Propriétés
+Quick settings|Szybkie ustawienia|Réglages rapides
+Rain showers|Przelotny deszcz|Averses
+Rain|Deszcz|Pluie
+RAM usage|Użycie RAM|Utilisation RAM
+Reading Windows history…|Wczytywanie historii…|Lecture de l’historique…
+Readings|Odczyty|Mesures
+Ready|Gotowe|Prêt
+Reflections|Refleksy|Reflets
+Refresh to check the adapter|Odśwież, aby sprawdzić kartę|Actualisez pour vérifier la carte
+Reset all|Przywróć wszystko|Tout réinitialiser
+Reset clock position|Przywróć pozycję zegara|Replacer l’horloge
+Reset glass|Resetuj szkło|Réinitialiser
+Reset icon|Przywróć ikonę|Icône par défaut
+Reset position|Przywróć pozycję|Réinitialiser la position
+Reset|Przywróć|Rétablir
+Restart|Uruchom ponownie|Redémarrer
+Restore all|Przywróć wszystkie|Tout réafficher
+Results|Wyniki|Résultats
+Resume|Wznów|Reprendre
+Right half|Prawa połowa|Moitié droite
+Right third|Prawa ⅓|Tiers droit
+Right-click an app in Start to pin it. Right-click a pin to change its icon.|Kliknij prawym w Start, by przypiąć. Kliknij prawym na pasku, by zmienić ikonę.|Clic droit dans Démarrer pour épingler, puis sur la barre pour changer l’icône.
+Run as administrator|Uruchom jako administrator|Exécuter en tant qu’administrateur
+Save as preset|Zapisz paletę|Enregistrer sous
+Save failed|Błąd zapisu|Échec de l’enregistrement
+Save your work before continuing.|Zapisz swoją pracę przed kontynuowaniem.|Enregistrez votre travail avant de continuer.
+Save|Zapisz|Enregistrer
+Saved|Zapisano|Enregistré
+Scan unavailable. Try refreshing.|Nie udało się wyszukać. Odśwież listę.|Recherche impossible. Actualisez.
+Scanning…|Wyszukiwanie…|Recherche…
+Search and weather by Open-Meteo|Wyszukiwanie i pogoda z Open-Meteo|Recherche et météo par Open-Meteo
+Search applications|Szukaj aplikacji|Rechercher une application
+Search apps from any window with Alt + Space.|Szukaj aplikacji w dowolnym oknie przez Alt + Spacja.|Rechercher une application avec Alt + Espace.
+Search apps|Szukaj aplikacji|Rechercher une application
+Search copied text|Szukaj w schowku|Rechercher dans le presse-papiers
+Search unavailable. Try again.|Wyszukiwanie niedostępne. Spróbuj ponownie.|Recherche indisponible. Réessayez.
+Search|Szukaj|Rechercher
+Searching…|Wyszukiwanie…|Recherche…
+Secured|Zabezpieczona|Sécurisé
+Seeking unavailable for this track|Nie można przewinąć utworu|Avance impossible sur ce titre
+Select a file in Explorer first|Wybierz plik w Eksploratorze|Choisissez un fichier
+Select a preset, then apply.|Wybierz paletę i kliknij „Zastosuj”.|Choisissez une palette, puis appliquez-la.
+Select a result to save it.|Wybierz wynik, żeby go zapisać.|Sélectionnez un résultat pour l’enregistrer.
+Select an app, then press Ctrl + Alt + K|Wybierz okno i użyj Ctrl + Alt + K|Fenêtre puis Ctrl + Alt + K
+Session length|Czas sesji|Durée des sessions
+Settings|Ustawienia|Paramètres
+Shortcuts|Skróty|Raccourcis
+Show all|Pokaż wszystkie|Tout afficher
+Show island|Pokazuj wyspę|Afficher l’îlot
+Show lyrics when available.|Pokazuj tekst, jeśli jest dostępny.|Afficher les paroles disponibles.
+Show or hide widgets|Pokaż lub ukryj widżety|Afficher ou masquer les widgets
+Show the app name without the message.|Pokazuj nazwę aplikacji bez treści wiadomości.|Afficher le nom de l’application sans le message.
+Show the cover on the desktop and in the player.|Pokaż okładkę na pulpicie i w odtwarzaczu.|Afficher la pochette sur le bureau et dans le lecteur.
+Show the selected readings in games.|Pokazuj wybrane odczyty w grach.|Afficher les mesures choisies en jeu.
+Show Windows bar|Pokaż pasek Windows|Barre Windows
+Shut down|Zamknij system|Arrêter
+Sign out|Wyloguj się|Se déconnecter
+Sleep|Uśpij|Mettre en veille
+Snow|Śnieg|Neige
+Solid|Pełne|Opaque
+Sound|Dźwięk|Son
+Sources|Źródła|Sources
+Space|Spacja|Espace
+Spotifast not found|Nie znaleziono Spotifast|Spotifast introuvable
+Start Core Temp|Uruchom Core Temp|Lancer Core Temp
+Start focus|Rozpocznij sesję|Démarrer la session
+Start has 12 pins. Replace |Masz 12 przypiętych aplikacji. Zamienić |Il y a 12 favoris. Remplacer 
+Start menu|Menu Start|Menu Démarrer
+Start or pause focus|Rozpocznij lub wstrzymaj sesję|Démarrer ou suspendre la session
+Stop|Zakończ|Arrêter
+Surfaces|Powierzchnie|Surfaces
+Switch taskbars|Przełącz paski|Changer de barre
+Switch to window|Przełącz na okno|Afficher la fenêtre
+Synced lyrics|Tekst piosenki|Paroles synchronisées
+System sounds|Dźwięki systemu|Sons système
+System|System|Système
+Taskbar settings|Ustawienia paska|Réglages de la barre
+Taskbar|Pasek zadań|Barre des tâches
+Text and image files up to 32 MB|Tekst i obrazy do 32 MB|Textes et images de 32 Mo max.
+Text|Tekst|Texte
+Thunderstorms|Burze|Orages
+Time for a break|Czas na przerwę|Place à la pause
+Timer stopped|Minutnik zatrzymany|Minuteur arrêté
+Timer|Minutnik|Minuteur
+Tint opacity|Krycie szkła|Opacité de la teinte
+Toggle GPU overlay|Pokaż lub ukryj monitor wydajności|Afficher ou masquer les performances
+Toggle pinned icons|Przypnij lub odepnij ikony|Épingler ou détacher les icônes
+Tools|Narzędzia|Outils
+Transparent|Przezroczyste|Transparent
+Turn on to see available devices|Włącz Bluetooth, aby wykryć urządzenia|Activez Bluetooth pour voir les appareils
+Turn on to see available networks|Włącz Wi-Fi, aby zobaczyć sieci|Activez le Wi-Fi pour voir les réseaux
+Unavailable on this device|Funkcja niedostępna|Fonction indisponible
+Unavailable|Niedostępne|Indisponible
+Uninstall…|Odinstaluj…|Désinstaller…
+Unpin from Start|Odepnij od Start|Détacher de Démarrer
+Unpin from taskbar|Odepnij od paska|Détacher de la barre
+Updating…|Aktualizowanie…|Mise à jour…
+Use #RRGGBB|Użyj #RRGGBB|Utilisez #RRGGBB
+Use Ctrl + Alt + T to reveal the Windows taskbar.|Ctrl + Alt + T odsłania pasek Windows.|Ctrl + Alt + T affiche la barre Windows.
+Use sunrise and sunset at the weather location.|Według wschodu i zachodu słońca w miejscu prognozy.|Selon les heures de lever et de coucher du soleil.
+Use the cover colors in the desktop widget.|Dopasuj kolory widżetu do okładki.|Adapter les couleurs du widget à la pochette.
+Use the rose pointer.|Użyj różowego wskaźnika.|Utiliser le pointeur rose.
+Use Yozakura for Windows controls|Używaj menu Yozakury|Utiliser les menus Yozakura
+Video not found|Nie znaleziono filmu. Wybierz plik ponownie.|Vidéo introuvable. Sélectionnez à nouveau le fichier.
+Volume mixer|Mikser głośności|Mixeur de volume
+Volume|Głośność|Volume
+Waiting for Core Temp|Czekam na Core Temp|En attente de Core Temp
+Waiting for Spotifast|Czekam na Spotifast|En attente de Spotifast
+Waiting for Spotify or Spotifast|Czekam na Spotify lub Spotifast|En attente de Spotify ou Spotifast
+Wallpaper|Tapeta|Fond d’écran
+Weather|Pogoda|Météo
+Wi-Fi adapter unavailable|Karta Wi-Fi niedostępna|Carte Wi-Fi indisponible
+Wi-Fi disconnected|Rozłączono Wi-Fi|Wi-Fi déconnecté
+Wi-Fi is off|Wi-Fi jest wyłączone|Wi-Fi désactivé
+Wi-Fi scan needs location access|Zezwól na dostęp do lokalizacji|Autorisez l’accès à la localisation
+Widen the bar when the pointer reaches it.|Rozszerz pasek, gdy najedziesz na niego kursorem.|Élargir la barre au passage du pointeur.
+Widget size|Rozmiar widżetu|Taille du widget
+Widget|Widżet|Widget
+Widgets hidden|Widżety ukryte|Widgets masqués
+Widgets restored|Widżety przywrócone|Widgets restaurés
+Window layout unavailable|Nie można ułożyć okna|Disposition indisponible
+Window layouts|Układy okien|Disposition des fenêtres
+Window titles|Tytuły okien|Titres des fenêtres
+Window|Okno|Fenêtre
+Windows bar|Pasek Windows|Barre Windows
+Windows blocked radio control|Windows blokuje przełącznik|Commande bloquée par Windows
+Windows history unavailable|Historia schowka niedostępna|Historique indisponible
+Windows mixer|Mikser Windows|Mixeur Windows
+Windows wallpaper|Tapeta Windows|Fond d’écran Windows
+Workspace|Przestrzeń robocza|Espace de travail
+World clock|Zegar światowy|Horloge mondiale
+Yozakura controls|Panel Yozakury|Commandes Yozakura
+Yozakura menu|Menu Yozakury|Menu Yozakura
+Yozakura Search|Wyszukiwarka Yozakury|Recherche Yozakura
+Yozakura settings|Ustawienia Yozakury|Paramètres de Yozakura
+Yozakura Start|Start Yozakury|Démarrer Yozakura
+Yozakura taskbar is on|Pasek Yozakury jest włączony|Barre Yozakura active
+Yozakura taskbar|Pasek Yozakury|Barre Yozakura
+Auto gaming mode for full-screen apps|Tryb gry na pełnym ekranie|Mode jeu en plein écran
+Clear all|Wyczyść wszystko|Tout effacer
+Clear all?|Wyczyścić wszystko?|Tout effacer ?
+Close window?|Zamknąć okno?|Fermer la fenêtre ?
+Colors from album artwork|Kolory z okładki|Couleurs de la pochette
+Core Temp not found|Nie znaleziono Core Temp|Core Temp introuvable
+Desktop mode required|Wymaga trybu pulpitu|Mode bureau requis
+Dim wallpaper after sunset|Przyciemnij tapetę po zachodzie słońca|Assombrir le fond au coucher du soleil
+Events|Zdarzenia|Événements
+Height|Wysokość|Hauteur
+History unavailable|Historia niedostępna|Historique indisponible
+My preset|Mój motyw|Mon thème
+No items|Brak elementów|Aucun élément
+Refresh|Odśwież|Actualiser
+Remove|Usuń|Supprimer
+Rust   /   Preview|Rust   /   Podgląd|Rust   /   Aperçu
+Search city|Wpisz miasto|Rechercher une ville
+Show monitor|Pokaż monitor|Afficher le moniteur
+Unpin an app first|Najpierw odepnij aplikację|Détachez d’abord une application
+Width|Szerokość|Largeur
+Window layout|Układ okien|Disposition des fenêtres
+Windows taskbar active|Pasek Windows jest aktywny|Barre Windows active
+Sunday|Niedziela|Dimanche
+Monday|Poniedziałek|Lundi
+Tuesday|Wtorek|Mardi
+Wednesday|Środa|Mercredi
+Thursday|Czwartek|Jeudi
+Friday|Piątek|Vendredi
+Saturday|Sobota|Samedi
+January|stycznia|janvier
+February|lutego|février
+March|marca|mars
+April|kwietnia|avril
+May|maja|mai
+June|czerwca|juin
+July|lipca|juillet
+August|sierpnia|août
+September|września|septembre
+October|października|octobre
+November|listopada|novembre
+December|grudnia|décembre
+Move left|Przesuń w lewo|Déplacer à gauche
+Move right|Przesuń w prawo|Déplacer à droite
+Reset icon|Przywróć ikonę|Icône par défaut
+Search clipboard|Wyszukaj w schowku|Rechercher dans le presse-papiers
+Next month|Następny miesiąc|Mois suivant
+Previous month|Poprzedni miesiąc|Mois précédent
+Calendar|Kalendarz|Calendrier
+Mute|Wycisz|Muet
+Animated rose cursor|Animowany kursor|Curseur animé
+Back to settings|Wróć do ustawień|Retour aux paramètres
+Desktop preview|Podgląd pulpitu|Aperçu du bureau
+New notification|Nowe powiadomienie|Nouvelle notification

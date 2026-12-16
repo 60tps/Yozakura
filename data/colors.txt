@@ -1,0 +1,88 @@
+Base|191720|Background|Tło|Fond
+Card|211E2A|Sidebar & cards|Panel boczny i karty|Barre latérale et cartes
+Field|2A2734|Fields & buttons|Pola i przyciski|Champs et boutons
+Divider|383440|Lines & tracks|Linie i suwaki|Lignes et pistes
+Main|F6F3FB|Main text|Tekst główny|Texte principal
+Muted|B6B0C5|Secondary text|Tekst pomocniczy|Texte secondaire
+Primary|F2B2CE|Primary accent|Akcent główny|Accent principal
+Secondary|C8B7EF|Second accent|Drugi akcent|Accent secondaire
+Selected|403143|Selected page|Wybrana strona|Page active
+Profile|453747|Active profile|Aktywny profil|Profil actif
+Switch|534E5F|Inactive switch|Nieaktywny przełącznik|Interrupteur inactif
+Hover|4A3152|App hover|Podświetlenie aplikacji|Survol des applis
+Scroll|74677F|Scrollbar|Pasek przewijania|Défilement
+Shade|101022|Preview shade|Cień podglądu|Ombre de l’aperçu
+StartBg|1D1628|Start background|Tło menu Start|Fond de Démarrer
+StartText|FFEFF7|Start text|Tekst menu Start|Texte de Démarrer
+StartField|2F233E|Search field|Pole wyszukiwania|Champ de recherche
+StartFooter|251B32|Start footer|Stopka menu Start|Bas de Démarrer
+Panel|1A1524|Panel background|Tło panelu|Fond du panneau
+PanelText|FFEFF7|Main text|Tekst główny|Texte principal
+PanelMuted|BCB2C9|Secondary text|Tekst pomocniczy|Texte secondaire
+PanelField|2F233E|Tabs & tiles|Zakładki i kafelki|Onglets et tuiles
+PanelIcon|FBB4D4|Wireless icons|Ikony łączności|Icônes de connexion
+Accent|FFC3D3|Panel accent|Akcent panelu|Accent du panneau
+Soft|2F233E|Hover base|Baza podświetlenia|Base du survol
+Paper|FFEFF7|Icons & labels|Ikony i etykiety|Icônes et libellés
+Rule|3E354B|Separators|Separatory|Séparateurs
+Slider|3E354B|Slider track|Tło suwaka|Piste du curseur
+Knob|FFEFF7|Slider handle|Uchwyt suwaka|Poignée
+Seek|4A3152|Playback track|Tło paska postępu|Piste de lecture
+PlayerA|383440|Player gradient start|Początek gradientu|Début du dégradé
+PlayerB|251B32|Player gradient end|Koniec gradientu|Fin du dégradé
+PanelHover|493D57|Button hover|Po najechaniu|Survol du bouton
+Active|46424D|Active button|Aktywny przycisk|Bouton actif
+ActiveHover|5A5562|Active hover|Aktywny po najechaniu|Survol actif
+Clock|FFF5ED|Clock|Zegar|Horloge
+Date|FFDAE6|Date|Data|Date
+Weather|FFFFFF|Weather|Pogoda|Météo
+Sun|F3F6FF|Sun & world clock|Słońce i czas na świecie|Soleil et heure locale
+Metrics|F3F6FF|System readings|Parametry komputera|Mesures système
+Shadow|030917|Text shadow|Cień tekstu|Ombre du texte
+Song|FFFFFF|Song title|Tytuł utworu|Titre du morceau
+Artist|FFC3D3|Artist & lyrics|Wykonawca i tekst|Artiste et paroles
+SongShadow|030715|Title shadow|Cień tytułu|Ombre du titre
+Position|FFC3D3|Song progress|Postęp utworu|Progression
+Timeline|91A5C8|Progress track|Tło postępu|Piste de progression
+Play|FFF4F6|Play & pause|Odtwarzanie i pauza|Lecture et pause
+Skip|F3F4FF|Previous & next|Zmiana utworu|Piste précédente et suivante
+MusicHover|FFC3D3|Control hover|Wyróżnienie przycisku|Survol des commandes
+Music|FFC3D3|Music accent|Akcent muzyki|Accent musical
+Night|C1AAF8|Night tint|Odcień nocny|Teinte nocturne
+WaveA|869AC5|Wave start|Początek fali|Début de l’onde
+WaveB|C2AFFC|Left crest|Lewa część|Crête gauche
+WaveC|FFDEE6|Wave center|Środek fali|Centre de l’onde
+WaveD|FFC3D3|Right crest|Prawa część|Crête droite
+WaveE|94A2C8|Wave end|Koniec fali|Fin de l’onde
+Echo|A8A7CD|Second wave|Druga fala|Seconde onde
+Island|131217|Island background|Tło wyspy|Fond de l’îlot
+Rim|FFFFFF|Outline|Obrys|Contour
+Head|FFFFFF|Headline|Nagłówek|Titre
+Detail|CCCCD4|Subtitle|Podtytuł|Sous-titre
+Tile|27272D|Icon background|Tło ikony|Fond de l’icône
+Symbol|DCDCDC|Icon|Ikona|Icône
+IslandPlay|FFFFFF|Play & pause|Odtwarzanie i pauza|Lecture et pause
+IslandSkip|D8D8E0|Previous & next|Zmiana utworu|Piste précédente et suivante
+IslandHover|FFFFFF|Hover highlight|Podświetlenie|Survol
+Sound|B6B6C1|Speaker|Głośnik|Haut-parleur
+Track|414148|Volume track|Tło głośności|Piste du volume
+Level|E8E8ED|Volume level|Poziom głośności|Niveau du volume
+Silence|808080|Muted volume|Wyciszenie|Volume coupé
+Thumb|FFFFFF|Volume handle|Uchwyt głośności|Poignée du volume
+Hud|1D1628|Monitor background|Tło monitora|Fond du moniteur
+HudText|FFD7E8|Monitor text|Tekst monitora|Texte du moniteur
+HudShadow|0A0715|Monitor shadow|Cień monitora|Ombre du moniteur
+Tray|1E172A|Tray background|Tło menu w zasobniku|Fond du menu système
+TrayHover|513453|Tray highlight|Wyróżnienie w menu|Survol du menu
+TrayText|F6F3FB|Tray text|Tekst w zasobniku|Texte du menu
+TrayIcon|C8B7EF|Tray icons|Ikony w zasobniku|Icônes du menu
+TrayHint|B6B0C5|Shortcut labels|Etykiety skrótów|Libellés des raccourcis
+Preview|1D1628|File preview|Podgląd pliku|Aperçu du fichier
+PreviewText|FFEFF7|Preview text|Tekst podglądu|Texte de l’aperçu
+BarBg|191720|Taskbar background|Tło paska|Fond de la barre
+BarInk|F6F3FB|Taskbar text & buttons|Tekst i przyciski|Texte et boutons
+BarAccent|F2B2CE|Active window|Aktywne okno|Fenêtre active
+BarHover|513453|Button highlight|Podświetlenie|Survol
+BarIdle|B6B0C5|Open window marker|Znacznik okna|Indicateur des fenêtres
+GlassTint|C8B7EF|Glass tint|Odcień szkła|Teinte du verre
+GlassLight|FFF3FA|Glass reflections|Refleksy szkła|Reflets
