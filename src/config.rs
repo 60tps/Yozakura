@@ -38,7 +38,28 @@ pub const KEYS: [(&str, &str); 5] = [
     ("island", "iw ih ia lyrics wave events"),
     ("position", "x y"),
 ];
+type Snapshot = Map<String, String>;
+fn read_profile(path: &std::path::Path) -> std::io::Result<Option<Snapshot>> {
+    use std::io::{Error, ErrorKind};
+    let bytes = match fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let values: Map<String, serde_json::Value> = serde_json::from_slice(&bytes)?;
+    let mut result = Map::new();
+    for (key, value) in values {
+        let v = match value {
+            serde_json::Value::String(s) => s,
+            serde_json::Value::Number(_) | serde_json::Value::Bool(_) => value.to_string(),
+            _ => return Err(Error::new(ErrorKind::InvalidData, "Unsupported setting")),
+        };
+        result.insert(key, v);
+    }
+    Ok(Some(result))
+}
 pub struct Config {
+    baseline: Snapshot,
     pub data: Map<String, String>,
     colors: Map<&'static str, u32>,
     dict: Map<&'static str, Vec<&'static str>>,
@@ -82,10 +103,8 @@ impl Config {
         }
         let path = local("Yozakura-Rust/settings.json");
         // A saved Rust configuration is a full snapshot. Missing keys mean reset.
-        if let Ok(b) = fs::read(&path) {
-            if let Ok(saved) = serde_json::from_slice::<Map<String, String>>(&b) {
-                d = saved
-            }
+        if let Ok(Some(saved)) = read_profile(&path) {
+            d = saved;
         }
         let colors = NAMES
             .lines()
@@ -104,25 +123,42 @@ impl Config {
             _ => 0,
         };
         Self {
+            baseline: d.clone(),
             data: d,
             colors,
             dict,
             lang,
         }
     }
-    pub fn save(&self) -> std::io::Result<()> {
+    pub fn save(&mut self) -> std::io::Result<()> {
         self.save_at(&local("Yozakura-Rust"))
     }
-    fn save_at(&self, path: &std::path::Path) -> std::io::Result<()> {
+    fn save_at(&mut self, path: &std::path::Path) -> std::io::Result<()> {
         fs::create_dir_all(path)?;
-        fs::write(
-            path.join(format!("settings.{}.tmp", std::process::id())),
-            serde_json::to_vec_pretty(&self.data)?,
-        )?;
-        fs::rename(
-            path.join(format!("settings.{}.tmp", std::process::id())),
-            path.join("settings.json"),
-        )
+        let lock = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(path.join("settings.lock"))?;
+        lock.try_lock().map_err(std::io::Error::from)?;
+        let target = path.join("settings.json");
+        // Apply only this instance's edits, including explicit resets.
+        let mut merged = read_profile(&target)?.unwrap_or_else(|| self.data.clone());
+        for key in self.baseline.keys() {
+            if !self.data.contains_key(key) {
+                merged.remove(key);
+            }
+        }
+        for (key, v) in &self.data {
+            if self.baseline.get(key) != Some(v) {
+                merged.insert(key.clone(), v.clone());
+            }
+        }
+        let tmp = path.join(format!("settings.{}.tmp", std::process::id()));
+        fs::write(&tmp, serde_json::to_vec_pretty(&merged)?)?;
+        fs::rename(tmp, target)?;
+        self.baseline.clone_from(&self.data);
+        Ok(())
     }
     pub fn set(&mut self, k: &str, v: impl ToString) {
         self.data.insert(k.into(), v.to_string());
@@ -288,6 +324,24 @@ mod tests {
         let file = dir.join("settings.json");
         let saved: Map<String, String> = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
         assert_eq!(cfg.data, saved);
+        let mut other = Config::load();
+        other.data.clone_from(&cfg.data);
+        other.baseline.clone_from(&cfg.data);
+        cfg.set("focus", 47);
+        cfg.save_at(&dir).unwrap();
+        other.set("language", "pl-PL");
+        other.save_at(&dir).unwrap();
+        let merged = read_profile(&file).unwrap().unwrap();
+        assert_eq!(merged["focus"], "47");
+        assert_eq!(merged["language"], "pl-PL");
+        fs::write(&file, br#"{"language":"pl-PL","focus":25}"#).unwrap();
+        other.set("alpha", 80);
+        other.save_at(&dir).unwrap();
+        assert_eq!(read_profile(&file).unwrap().unwrap()["focus"], "25");
+        fs::write(&file, b"{bad").unwrap();
+        assert!(cfg.save_at(&dir).is_err());
+        assert_eq!(fs::read(&file).unwrap(), b"{bad");
+        fs::remove_file(dir.join("settings.lock")).unwrap();
         fs::remove_file(file).unwrap();
         fs::remove_dir(dir).unwrap();
     }

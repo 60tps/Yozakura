@@ -675,6 +675,51 @@ impl Ui<'_> {
     fn appearance(&mut self, bar: bool) {
         let g = self.g;
         let c = self.c;
+        if !bar && !crate::optics::available() {
+            g.bold(
+                [
+                    "Optional component",
+                    "Opcjonalny składnik",
+                    "Composant facultatif",
+                ][c.lang],
+                [248, 110, 610, 36],
+                17,
+                self.ink,
+                0,
+            );
+            for (i, line) in [
+                [
+                    "Close Yozakura and run Setup again.",
+                    "Zamknij Yozakurę i uruchom ponownie instalator.",
+                    "Fermez Yozakura et relancez le programme d’installation.",
+                ],
+                [
+                    "Select Liquid Glass and apply the change.",
+                    "Zaznacz Liquid Glass i zastosuj zmianę.",
+                    "Cochez Liquid Glass et appliquez la modification.",
+                ],
+                [
+                    "To remove it later, clear the same checkbox.",
+                    "Aby usunąć moduł, odznacz to samo pole.",
+                    "Pour le retirer, décochez la même case.",
+                ],
+            ]
+            .iter()
+            .enumerate()
+            {
+                g.txt(
+                    line[c.lang],
+                    248,
+                    158 + i as i32 * 32,
+                    610,
+                    32,
+                    14,
+                    self.muted,
+                    0,
+                );
+            }
+            return;
+        }
         for (i, name) in ["Appearance", if bar { "Buttons" } else { "Surfaces" }]
             .iter()
             .enumerate()

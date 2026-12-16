@@ -420,8 +420,16 @@ impl Canvas {
             self.blit(&small, x, y);
             if cache {
                 self.labels.get().unwrap().with_borrow_mut(|entries| {
-                    if entries.len() >= 96 {
-                        entries.pop_back();
+                    let mut pixels = entries
+                        .iter()
+                        .map(|(_, image)| image.data.len())
+                        .sum::<usize>()
+                        + small.data.len();
+                    while entries.len() >= 96 || pixels > 512 * 1024 {
+                        let Some((_, image)) = entries.pop_back() else {
+                            return;
+                        };
+                        pixels -= image.data.len();
                     }
                     entries.push_front((label, small))
                 })

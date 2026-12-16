@@ -444,6 +444,25 @@ pub fn tray_overflow() -> bool {
 pub fn find(class: &str) -> HWND {
     unsafe { FindWindowW(wide(class).as_ptr(), null()) }
 }
+pub unsafe fn task_monitor() -> windows_sys::Win32::Graphics::Gdi::MONITORINFO {
+    use windows_sys::Win32::Graphics::Gdi::*;
+    let h = MonitorFromWindow(find("Shell_TrayWnd"), MONITOR_DEFAULTTOPRIMARY);
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..zeroed()
+    };
+    if GetMonitorInfoW(h, &mut info) == 0 {
+        info.rcMonitor = RECT {
+            left: 0,
+            top: 0,
+            right: GetSystemMetrics(0),
+            bottom: GetSystemMetrics(1),
+        };
+        info.rcWork = info.rcMonitor;
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut info.rcWork as *mut _ as _, 0);
+    }
+    info
+}
 pub fn full() -> bool {
     unsafe {
         let h = GetForegroundWindow();
@@ -559,7 +578,7 @@ impl Lease {
             }
             return None;
         }
-        let Ok(mut child) = Command::new(exe)
+        let Ok(child) = Command::new(exe)
             .args(["--guard", &GetCurrentProcessId().to_string()])
             .creation_flags(0x08000000)
             .spawn()
@@ -575,7 +594,7 @@ impl Lease {
             SetEvent(event);
             CloseHandle(event);
             wait_gui(&[child.as_raw_handle()], 4000);
-            let _ = child.wait();
+            // Closing the handle must not block recovery if Explorer stalled.
             restore_native(saved);
             crate::status(if ok {
                 "AppBar registration failed"
@@ -634,13 +653,8 @@ impl Lease {
     }
     pub unsafe fn rect(&self, height: i32) -> RECT {
         let mut v = data(self.hwnd);
-        let bottom = GetSystemMetrics(1);
-        v.rc = RECT {
-            left: 0,
-            top: bottom - height,
-            right: GetSystemMetrics(0),
-            bottom,
-        };
+        v.rc = task_monitor().rcMonitor;
+        v.rc.top = v.rc.bottom - height;
         SHAppBarMessage(ABM_QUERYPOS, &mut v);
         v.rc.top = v.rc.bottom - height;
         SHAppBarMessage(ABM_SETPOS, &mut v);
@@ -659,7 +673,7 @@ impl Drop for Lease {
             SetEvent(self.event);
             use std::os::windows::io::AsRawHandle;
             wait_gui(&[self.child.as_raw_handle()], 4000);
-            let _ = self.child.wait();
+            // The bounded GUI wait above is the only wait on the guard.
             CloseHandle(self.event);
             restore_native(self.saved);
         }

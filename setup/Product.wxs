@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="{F66A2D35-C225-41A1-BECF-A2E5FE4BD2FD}" Name="Yozakura 2" Manufacturer="Yozakura" Version="2.0.0" Language="1033" UpgradeCode="{442938CA-924F-4700-B7DC-CDBD98003091}">
+  <Product Id="{CCA64CE0-71E7-440A-84AD-9C3F38F78E40}" Name="Yozakura 2" Manufacturer="Yozakura" Version="2.0.1" Language="1033" UpgradeCode="{442938CA-924F-4700-B7DC-CDBD98003091}">
     <Package InstallerVersion="500" InstallScope="perUser" InstallPrivileges="limited" Compressed="yes" Platform="x64" Manufacturer="Yozakura" />
     <MajorUpgrade DowngradeErrorMessage="A newer version of Yozakura is already installed." />
     <Condition Message="Windows 11 x64 is required.">Installed OR VersionNT64</Condition>
@@ -9,13 +9,15 @@
     <Property Id="ARPPRODUCTICON" Value="Bloom.ico"/>
     <Property Id="ARPNOMODIFY" Value="1"/>
     <Property Id="ARPNOREPAIR" Value="1"/>
-    <Property Id="DESKTOPLINK" Secure="yes"/>
-    <Property Id="SIGNINLINK" Secure="yes"/>
     <Property Id="INSTALLDIR" Secure="yes"/>
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">
 
           <Directory Id="INSTALLDIR" Name="Yozakura 2">
+            <Component Id="GlassFile" Guid="{DE34BB81-FD09-4105-B18F-99632D9E9612}" Win64="yes">
+              <File Id="GlassDll" Source="target\package\YozakuraGlass.dll" />
+              <RegistryValue Root="HKCU" Key="Software\Yozakura2\Setup" Name="Glass" Type="integer" Value="1" KeyPath="yes"/>
+            </Component>
             <Component Id="App" Guid="{88CEAA39-68EA-44D1-AAC4-901C0E498E5D}" Win64="yes">
               <File Id="Exe" Source="target\release\yozakura.exe" />
               <RemoveFolder Id="RemoveAppDir" Directory="INSTALLDIR" On="uninstall"/>
@@ -31,21 +33,22 @@
       </Directory>
       <Directory Id="DesktopFolder">
         <Component Id="DesktopLink" Guid="*" Win64="yes">
-          <Condition>DESKTOPLINK = "1"</Condition>
           <Shortcut Id="Desktop" Name="Yozakura 2" Arguments="--desktop" Target="[INSTALLDIR]Yozakura.exe" WorkingDirectory="INSTALLDIR" Icon="Bloom.ico"/>
           <RegistryValue Root="HKCU" Key="Software\Yozakura2\Setup" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
         </Component>
       </Directory>
       <Directory Id="StartupFolder">
         <Component Id="SignInLink" Guid="*" Win64="yes">
-          <Condition>SIGNINLINK = "1"</Condition>
           <Shortcut Id="Logon" Name="Yozakura 2" Target="[INSTALLDIR]Yozakura.exe" Arguments="--desktop" WorkingDirectory="INSTALLDIR" Icon="Bloom.ico"/>
           <RegistryValue Root="HKCU" Key="Software\Yozakura2\Setup" Name="SignIn" Type="integer" Value="1" KeyPath="yes"/>
         </Component>
       </Directory>
     </Directory>
     <Feature Id="Main" Title="Yozakura" Level="1">
-      <ComponentRef Id="App"/><ComponentRef Id="StartLink"/><ComponentRef Id="DesktopLink"/><ComponentRef Id="SignInLink"/>
+      <ComponentRef Id="App"/><ComponentRef Id="StartLink"/>
     </Feature>
+    <Feature Id="DesktopIcon" Title="Desktop shortcut" Level="2"><ComponentRef Id="DesktopLink"/></Feature>
+    <Feature Id="SignIn" Title="Launch at sign-in" Level="2"><ComponentRef Id="SignInLink"/></Feature>
+    <Feature Id="LiquidGlass" Title="Liquid Glass" Level="2"><ComponentRef Id="GlassFile"/></Feature>
   </Product>
 </Wix>

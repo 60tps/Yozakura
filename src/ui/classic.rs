@@ -128,7 +128,6 @@ impl Ui<'_> {
         if grid {
             if self.optical {
                 self.frost([26, 23, 468, 40], 20, field, false);
-                g.rect(26, 23, 468, 40, 20, alpha(field, 98));
             } else {
                 g.rect(26, 23, 468, 40, 20, field);
             }
@@ -262,7 +261,11 @@ impl Ui<'_> {
                         74,
                         74,
                         10,
-                        alpha(c.c("Hover"), if self.optical { 175 } else { 255 }),
+                        if self.optical {
+                            alpha(0xffffff, 34)
+                        } else {
+                            c.c("Hover")
+                        },
                     );
                 }
                 self.icon(a, x - 17, y - 17, 34);
@@ -374,7 +377,11 @@ impl Ui<'_> {
                         225,
                         44,
                         9,
-                        alpha(c.c("Hover"), if self.optical { 175 } else { 255 }),
+                        if self.optical {
+                            alpha(0xffffff, 34)
+                        } else {
+                            c.c("Hover")
+                        },
                     );
                 }
                 self.icon(a, x, y - 12, 24);
@@ -488,7 +495,11 @@ impl Ui<'_> {
                 520,
                 60,
                 0,
-                alpha(c.c("StartFooter"), if self.optical { 35 } else { 255 }),
+                if self.optical {
+                    alpha(0, 20)
+                } else {
+                    c.c("StartFooter")
+                },
             );
             g.rect(0, 450, 520, 1, 0, alpha(self.ink, 23));
         } else if self.optical {

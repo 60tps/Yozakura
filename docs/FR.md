@@ -1,6 +1,6 @@
-# Yozakura 2.0.0
+# Yozakura 2.0.1
 
-[Télécharger pour Windows 11 x64](https://github.com/60tps/Yozakura/releases/download/v2.0.0/Yozakura-Setup-2.0.0.exe)
+[Télécharger pour Windows 11 x64](https://github.com/60tps/Yozakura/releases/download/v2.0.1/Yozakura-Setup-2.0.1.exe)
 
 Fermez la version précédente. Si elle démarre à l’ouverture de session, désactivez cette option avant de l’activer pour la nouvelle version. L’installation commence en anglais. Cliquez sur **FR** en haut à droite pour passer au français.
 

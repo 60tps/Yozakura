@@ -29,10 +29,61 @@ extern "system" {
     fn GetDpiForSystem() -> u32;
     fn AdjustWindowRectExForDpi(r: *mut RECT, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
 }
+const PRODUCT: &str = "{CCA64CE0-71E7-440A-84AD-9C3F38F78E40}";
+const FEATURES: [&str; 3] = ["DesktopIcon", "SignIn", "LiquidGlass"];
+#[link(name = "msi")]
+extern "system" {
+    fn MsiQueryFeatureStateW(product: *const u16, feature: *const u16) -> i32;
+}
+fn present(product: &str, feature: &str) -> bool {
+    unsafe { MsiQueryFeatureStateW(wide(product).as_ptr(), wide(feature).as_ptr()) == 3 }
+}
+fn selection(opts: [bool; 3], maintenance: bool) -> Vec<String> {
+    let mut add = vec!["Main"];
+    let mut remove = Vec::new();
+    for (enabled, name) in opts.into_iter().zip(FEATURES) {
+        if enabled {
+            add.push(name)
+        } else {
+            remove.push(name)
+        }
+    }
+    let mut args = vec![format!("ADDLOCAL={}", add.join(","))];
+    if maintenance && !remove.is_empty() {
+        args.push(format!("REMOVE={}", remove.join(",")));
+    }
+    args
+}
+#[test]
+fn feature_changes_preserve_unrelated_options() {
+    for mask in 0..8 {
+        let flags = [mask & 1 != 0, mask & 2 != 0, mask & 4 != 0];
+        for maintenance in [false, true] {
+            let args = selection(flags, maintenance);
+            let selected = args[0]
+                .strip_prefix("ADDLOCAL=")
+                .unwrap()
+                .split(',')
+                .collect::<Vec<_>>();
+            let removed = args
+                .get(1)
+                .map(|v| v.strip_prefix("REMOVE=").unwrap())
+                .unwrap_or("")
+                .split(',')
+                .collect::<Vec<_>>();
+            assert!(selected.contains(&"Main") && !removed.contains(&"Main"));
+            for (name, on) in FEATURES.iter().zip(flags) {
+                assert_eq!(selected.contains(name), on);
+                assert_eq!(removed.contains(name), maintenance && !on);
+            }
+        }
+    }
+}
 struct Setup {
+    maintenance: bool,
     art: Canvas,
     lang: usize,
-    check: [bool; 2],
+    check: [bool; 3],
     hot: i32,
     focus: i32,
     down: i32,
@@ -46,7 +97,7 @@ fn installed() -> PathBuf {
         .join("Yozakura 2")
         .join("Yozakura.exe")
 }
-fn install(opts: [bool; 2]) -> std::io::Result<u32> {
+fn install(opts: [bool; 3]) -> std::io::Result<u32> {
     use std::fs;
     let id = windows::core::GUID::new().map_err(std::io::Error::other)?;
     let dir = std::env::temp_dir().join(format!("Yozakura-{id:?}"));
@@ -59,12 +110,7 @@ fn install(opts: [bool; 2]) -> std::io::Result<u32> {
                 .join("System32/msiexec.exe"),
         );
         cmd.arg("/i").arg(&msi).args(["/qn", "/norestart"]);
-        if opts[0] {
-            cmd.arg("DESKTOPLINK=1");
-        }
-        if opts[1] {
-            cmd.arg("SIGNINLINK=1");
-        }
+        cmd.args(selection(opts, present(PRODUCT, "Main")));
         Ok(cmd.status()?.code().unwrap_or(1603) as u32)
     })();
     let _ = fs::remove_file(msi);
@@ -73,10 +119,32 @@ fn install(opts: [bool; 2]) -> std::io::Result<u32> {
 }
 impl Setup {
     fn new() -> Self {
+        let maintenance = present(PRODUCT, "Main");
+        let mut check = FEATURES.map(|key| present(PRODUCT, key));
+        if !maintenance {
+            let old = "{F66A2D35-C225-41A1-BECF-A2E5FE4BD2FD}";
+            if present(old, "Main") {
+                use windows_sys::Win32::System::Registry::*;
+                for (i, key) in ["Desktop", "SignIn"].iter().enumerate() {
+                    check[i] = unsafe {
+                        RegGetValueW(
+                            HKEY_CURRENT_USER,
+                            wide(r"Software\Yozakura2\Setup").as_ptr(),
+                            wide(key).as_ptr(),
+                            RRF_RT_REG_DWORD,
+                            std::ptr::null_mut(),
+                            std::ptr::null_mut(),
+                            std::ptr::null_mut(),
+                        ) == 0
+                    };
+                }
+            }
+        }
         Self {
+            maintenance,
             art: night::illustration(),
             lang: 0,
-            check: [false; 2],
+            check,
             hot: -1,
             focus: -1,
             down: -1,
@@ -91,10 +159,11 @@ impl Setup {
         }
         match (x, y) {
             (554..=666, 22..=60) => (x - 554) / 38,
-            (296..=666, 191..=231) if !self.done => 3,
-            (296..=666, 232..=273) if !self.done => 4,
-            (296..=446, 355..=399) => 5,
-            (472..=666, 355..=399) => 6,
+            (296..=666, 179..=213) if !self.done => 3,
+            (296..=666, 214..=248) if !self.done => 4,
+            (296..=666, 249..=283) if !self.done => 5,
+            (296..=446, 355..=399) => 6,
+            (472..=666, 355..=399) => 7,
             _ => -1,
         }
     }
@@ -133,6 +202,8 @@ impl Setup {
             ["Ready to go", "Gotowe", "Installation terminée"]
         } else if self.busy {
             ["Installing…", "Instalowanie…", "Installation…"]
+        } else if self.maintenance {
+            ["Modify Yozakura", "Zmień składniki", "Modifier Yozakura"]
         } else {
             [
                 "Install Yozakura",
@@ -142,7 +213,7 @@ impl Setup {
         };
         g.bold(title[l], [296, 84, 385, 49], 30, ink, 0);
         g.txt(
-            "2.0.0    /    Windows 11   ·   x64",
+            "2.0.1    /    Windows 11   ·   x64",
             298,
             133,
             360,
@@ -205,11 +276,16 @@ impl Setup {
                     "Uruchamiaj po zalogowaniu",
                     "Lancer à l’ouverture de session",
                 ],
+                [
+                    "Liquid Glass (optional)",
+                    "Liquid Glass (opcjonalnie)",
+                    "Liquid Glass (facultatif)",
+                ],
             ]
             .iter()
             .enumerate()
             {
-                let y = 211 + i as i32 * 41;
+                let y = 196 + i as i32 * 35;
                 let on = self.check[i];
                 let hot = active(3 + i as i32);
                 g.rect(
@@ -239,11 +315,19 @@ impl Setup {
             }
             if self.error == 0 {
                 g.txt(
-                    [
-                        "Only for your Windows account",
-                        "Tylko dla Twojego konta Windows",
-                        "Pour votre compte Windows uniquement",
-                    ][l],
+                    if self.check[2] {
+                        [
+                            "Glass reads the screen behind panels locally.",
+                            "Szkło lokalnie odczytuje tło za panelami.",
+                            "Le verre lit localement le fond des panneaux.",
+                        ][l]
+                    } else {
+                        [
+                            "Classic mode without the glass module.",
+                            "Tryb klasyczny bez modułu szkła.",
+                            "Mode classique sans le module de verre.",
+                        ][l]
+                    },
                     298,
                     284,
                     370,
@@ -253,7 +337,15 @@ impl Setup {
                     0,
                 );
                 g.txt(
-                    r"%LOCALAPPDATA%\Yozakura 2",
+                    if self.maintenance {
+                        [
+                            "Close Yozakura before applying changes.",
+                            "Przed zmianą zamknij Yozakurę.",
+                            "Fermez Yozakura avant toute modification.",
+                        ][l]
+                    } else {
+                        r"%LOCALAPPDATA%\Yozakura 2"
+                    },
                     298,
                     306,
                     370,
@@ -302,13 +394,17 @@ impl Setup {
             let primary = if self.done {
                 ["Open Yozakura", "Otwórz Yozakurę", "Ouvrir Yozakura"]
             } else {
-                ["Install", "Zainstaluj", "Installer"]
+                if self.maintenance {
+                    ["Apply changes", "Zastosuj zmiany", "Appliquer"]
+                } else {
+                    ["Install", "Zainstaluj", "Installer"]
+                }
             };
             g.bold(
                 cancel[l],
                 [298, 355, 145, 44],
                 15,
-                if active(5) { pink } else { muted },
+                if active(6) { pink } else { muted },
                 0,
             );
             g.rect(
@@ -317,9 +413,9 @@ impl Setup {
                 194,
                 44,
                 10,
-                if self.down == 6 {
+                if self.down == 7 {
                     0xe897b6
-                } else if active(6) {
+                } else if active(7) {
                     0xffcede
                 } else {
                     pink
@@ -335,11 +431,11 @@ impl Setup {
         }
         match i {
             0..=2 => self.lang = i as usize,
-            3 | 4 if !self.done => self.check[i as usize - 3] ^= true,
-            5 => unsafe {
+            3..=5 if !self.done => self.check[i as usize - 3] ^= true,
+            6 => unsafe {
                 PostMessageW(h, WM_CLOSE, 0, 0);
             },
-            6 if self.done => {
+            7 if self.done => {
                 if Command::new(installed()).arg("--desktop").spawn().is_ok() {
                     unsafe {
                         PostMessageW(h, WM_CLOSE, 0, 0);
@@ -349,7 +445,7 @@ impl Setup {
                     self.error = 2;
                 }
             }
-            6 => {
+            7 => {
                 self.busy = true;
                 let options = self.check;
                 let hwnd = h as usize;
@@ -452,23 +548,23 @@ unsafe extern "system" fn wnd(h: HWND, m: u32, w: usize, l: isize) -> LRESULT {
                 s.down = -1;
             }
             WM_KEYDOWN => match w {
-                27 => s.act(h, 5),
+                27 => s.act(h, 6),
                 9 => {
-                    let step = if GetKeyState(16) < 0 { 6 } else { 1 };
+                    let step = if GetKeyState(16) < 0 { 7 } else { 1 };
                     s.focus = if s.focus < 0 {
                         if step == 1 {
                             0
                         } else {
-                            6
+                            7
                         }
                     } else {
-                        (s.focus + step) % 7
+                        (s.focus + step) % 8
                     };
-                    if s.done && (3..=4).contains(&s.focus) {
-                        s.focus = if step == 1 { 5 } else { 2 }
+                    if s.done && (3..=5).contains(&s.focus) {
+                        s.focus = if step == 1 { 6 } else { 2 }
                     }
                 }
-                13 | 32 => s.act(h, if s.focus < 0 { 6 } else { s.focus }),
+                13 | 32 => s.act(h, if s.focus < 0 { 7 } else { s.focus }),
                 _ => {}
             },
             DONE => {

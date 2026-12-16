@@ -1,4 +1,4 @@
-# Build Yozakura 2.0.0
+# Build Yozakura 2.0.1
 
 Use Windows 11 x64, stable Rust for x86_64-pc-windows-msvc, Visual Studio C++ Build Tools, the Windows SDK and PowerShell. Run commands from the repository root.
 
@@ -18,7 +18,7 @@ Use WiX Toolset 3.14.1 with candle.exe and light.exe. Pass the directory contain
 .\setup\build.ps1 -WixBin 'C:\Tools\wix314'
 ```
 
-The script compiles the icon and Windows version resource, builds the app, validates the per-user MSI and embeds it in a Rust setup program. It uses the dependencies fetched above and writes the package to `target\package\Yozakura-Setup-2.0.0.exe`.
+The script compiles the icon and Windows version resource, builds the app, validates the per-user MSI and embeds it in a Rust setup program. It uses the dependencies fetched above and writes the package to `target\package\Yozakura-Setup-2.0.1.exe`.
 
 Run the installer with `--preview-files` to render the setup screens in `target\views` without installing anything. For an end-to-end install and uninstall test, use a clean Windows account.
 

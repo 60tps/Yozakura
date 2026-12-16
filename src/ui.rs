@@ -93,7 +93,7 @@ pub struct State {
     pub tasks: Vec<App>,
     pub icons: HashMap<String, Image>,
     pub overflow: Vec<(String, Option<Image>)>,
-    start_icons: HashMap<String, Option<Image>>,
+    pub(crate) start_icons: HashMap<String, Option<Image>>,
     pub note_logos: HashMap<String, Option<Image>>,
     pub live: Reading,
     pub panel: String,
@@ -589,7 +589,11 @@ pub fn glass(k: &str, c: &Config) -> bool {
     if k == "calibration" {
         return false;
     }
-    k != "widget" && (k != "hud" || c.n("shade", 0) > 0) && c.on("glass") && c.on(key(k).1)
+    k != "widget"
+        && (k != "hud" || c.n("shade", 0) > 0)
+        && c.on("glass")
+        && c.on(key(k).1)
+        && crate::optics::available()
 }
 pub fn draw(g: &mut Canvas, s: &State, k: &str, hot: (i32, i32)) -> Vec<Hit> {
     draw_panel(g, s, k, hot, false)
@@ -671,7 +675,7 @@ pub fn draw_layer(g: &Canvas, s: &State, k: &str, hot: (i32, i32), optical: bool
                 }
                 g.rect(r, 0, g.w - r * 2, 1, 0, alpha(c.c("GlassLight"), shine * 3));
             }
-            if c.n("lens", 34) > 0 {
+            if c.n("lens", 34) > 0 && !c.s("GlassTint").is_empty() {
                 g.rect(
                     0,
                     0,
@@ -743,20 +747,14 @@ impl Ui<'_> {
             (radius + 11).min(w.min(h) / 2)
         };
         self.g.lenses.borrow_mut().push([x, y, w, h, radius]);
-        let tint = self.c.c("GlassLight");
-        let shine = self.c.n("shine", 28).clamp(0, 85);
+        // The optical pass draws the boundary. Keep passive material achromatic.
+        let fill = if self.c.s("GlassLight").is_empty() {
+            0xffffff
+        } else {
+            self.c.c("GlassLight")
+        };
         self.g
-            .rect(x, y, w, h, radius, alpha(base, if hot { 37 } else { 11 }));
-        if shine > 0 {
-            self.g.rect(
-                x,
-                y,
-                w,
-                h,
-                radius,
-                alpha(tint, if hot { shine * 3 / 4 } else { shine / 3 }),
-            )
-        }
+            .rect(x, y, w, h, radius, alpha(fill, if hot { 33 } else { 14 }));
     }
     fn tinted(&self, [x, y, w, h]: [i32; 4], r: i32, base: u32, hot: bool) {
         if self.optical {

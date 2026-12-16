@@ -194,7 +194,19 @@ pub fn forecast(place: &str) -> Option<String> {
         time("sunset")
     ))
 }
+// The writer end lives in Extras. A crash closes it even when Drop cannot run.
+pub unsafe fn icon_guard(id: usize, pid: u32) {
+    use std::io::Read;
+    let _ = std::io::stdin().read(&mut [0u8; 1]);
+    let h = id as HWND;
+    let key = wide("YozakuraHiddenIcons");
+    if pid != 0 && GetPropW(h, key.as_ptr()) as usize == pid as usize {
+        ShowWindowAsync(h, SW_SHOWNOACTIVATE);
+        RemovePropW(h, key.as_ptr());
+    }
+}
 pub struct Extras {
+    watcher: Option<std::process::Child>,
     icons: HWND,
     hidden: bool,
     shade: HWND,
@@ -239,10 +251,46 @@ impl Extras {
         }
         Self {
             icons,
+            watcher: None,
             hidden: false,
             shade,
             reveal: std::time::Instant::now() + std::time::Duration::from_secs(8),
             pinned: false,
+        }
+    }
+    unsafe fn protect_icons(&mut self) -> bool {
+        use std::{
+            os::windows::process::CommandExt,
+            process::{Command, Stdio},
+        };
+        if !self
+            .watcher
+            .as_mut()
+            .is_some_and(|p| matches!(p.try_wait(), Ok(None)))
+        {
+            let Ok(exe) = std::env::current_exe() else {
+                return false;
+            };
+            self.watcher = Command::new(exe)
+                .arg("--icon-guard")
+                .arg((self.icons as usize).to_string())
+                .arg(std::process::id().to_string())
+                .creation_flags(0x08000000)
+                .stdin(Stdio::piped())
+                .spawn()
+                .ok();
+        }
+        self.watcher.is_some()
+            && SetPropW(
+                self.icons,
+                wide("YozakuraHiddenIcons").as_ptr(),
+                std::process::id() as usize as HANDLE,
+            ) != 0
+    }
+    unsafe fn reveal_icons(&mut self) {
+        if self.hidden && ShowWindowAsync(self.icons, SW_SHOWNOACTIVATE) != 0 {
+            RemovePropW(self.icons, wide("YozakuraHiddenIcons").as_ptr());
+            self.hidden = false;
         }
     }
     pub unsafe fn step(&mut self, c: &Config, movie: Option<&Movie>, weather: &str) {
@@ -253,13 +301,13 @@ impl Extras {
             self.reveal = now + std::time::Duration::from_secs(5)
         }
         let show = !c.on("icons") || self.pinned || now < self.reveal;
-        if show && self.hidden {
-            ShowWindowAsync(self.icons, SW_SHOWNOACTIVATE);
-            self.hidden = false;
-        }
-        if !show && !self.hidden && IsWindowVisible(self.icons) != 0 {
-            ShowWindowAsync(self.icons, SW_HIDE);
-            self.hidden = true;
+        if show {
+            self.reveal_icons();
+            if !c.on("icons") && !self.hidden {
+                self.watcher = None;
+            }
+        } else if !self.hidden && IsWindowVisible(self.icons) != 0 && self.protect_icons() {
+            self.hidden = ShowWindowAsync(self.icons, SW_HIDE) != 0;
         }
         let times = weather
             .split('\t')
@@ -298,9 +346,7 @@ impl Extras {
 impl Drop for Extras {
     fn drop(&mut self) {
         unsafe {
-            if self.hidden {
-                ShowWindowAsync(self.icons, SW_SHOWNOACTIVATE);
-            }
+            self.reveal_icons();
             if !self.shade.is_null() {
                 DestroyWindow(self.shade);
             }
@@ -315,7 +361,14 @@ pub fn cursor_style(animated: bool) -> bool {
     };
     let stock = std::path::PathBuf::from(windows).join("Cursors/aero_arrow.cur");
     let stock = stock.to_string_lossy().replace('/', "\\");
-    let petal = old().join("Petal.ani").to_string_lossy().into_owned();
+    let file = old().join("Petal.ani");
+    if animated && !file.exists() {
+        let bytes = include_bytes!("../setup/Petal.ani");
+        if std::fs::create_dir_all(old()).is_err() || std::fs::write(&file, bytes).is_err() {
+            return false;
+        }
+    }
+    let petal = file.to_string_lossy().into_owned();
     let next = wide(if animated { &petal } else { &stock });
     unsafe {
         let test = LoadCursorFromFileW(next.as_ptr());

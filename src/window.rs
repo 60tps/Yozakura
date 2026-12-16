@@ -57,8 +57,9 @@ unsafe extern "system" fn wnd(h: HWND, m: u32, w: usize, l: isize) -> LRESULT {
             return 0;
         }
         WM_LBUTTONUP | WM_RBUTTONUP => {
-            ReleaseCapture();
+            // ReleaseCapture synchronously sends WM_CAPTURECHANGED. Queue the commit first.
             event(h, m, w, l);
+            ReleaseCapture();
             return 0;
         }
         WM_CAPTURECHANGED => event(h, m, w, l),
@@ -241,6 +242,7 @@ pub struct Window {
     pub visible: bool,
     pub pane: Option<Pane>,
     pub lens: Option<Lens>,
+    pub retry_lens: Option<Instant>,
     ink: Option<Canvas>,
     dock: crate::ui::DockMotion,
     shine_pos: (i32, i32),
@@ -311,6 +313,7 @@ impl Window {
             visible: false,
             pane: None,
             lens: None,
+            retry_lens: None,
             ink: None,
             dock: Default::default(),
             shine_pos: (-1, -1),
@@ -361,6 +364,7 @@ impl Window {
             self.light_moving = false;
             self.shine_pos = (-1, -1);
             self.lens = None;
+            self.retry_lens = None;
             self.ink = None;
             self.pane = None;
             self.hot = (-1, -1);
@@ -442,16 +446,28 @@ impl Window {
         let profile = Profile::from(&s.cfg, view, [x, y, w, h]);
         let was_live = self.lens.as_ref().is_some_and(|l| !l.pixels.is_empty());
         if !live {
-            self.lens = None
-        } else if self.lens.is_none() {
-            self.lens = Lens::start(self.h, profile)
+            self.lens = None;
+            self.retry_lens = None;
+        } else if self.lens.as_ref().is_some_and(Lens::failed) {
+            self.lens = None;
+            self.retry_lens = Some(Instant::now() + std::time::Duration::from_secs(3));
+            self.dirty = true;
+        } else if self.lens.is_none() && self.retry_lens.is_none_or(|t| Instant::now() >= t) {
+            self.lens = Lens::start(self.h, profile);
+            if self.lens.is_none() {
+                self.retry_lens = Some(Instant::now() + std::time::Duration::from_secs(3));
+            }
         }
         let new_frame = self
             .lens
             .as_mut()
             .is_some_and(|l| l.refresh(profile, view == "island"));
         let optical = self.lens.as_ref().is_some_and(|l| !l.pixels.is_empty());
-        if self.lens.is_some() || !glass(view, &s.cfg) {
+        if optical {
+            self.retry_lens = None;
+        }
+        let use_lens = self.lens.is_some() && self.retry_lens.is_none();
+        if use_lens || !glass(view, &s.cfg) {
             self.pane = None;
         }
         if was_live != optical {
@@ -703,14 +719,12 @@ impl Window {
             SelectObject(dc, prev);
             DeleteObject(bmp);
             DeleteDC(dc);
-            if self.pane.as_ref().is_some_and(|p| p.key != key)
-                || !glass(view, &s.cfg)
-                || self.lens.is_some()
+            if self.pane.as_ref().is_some_and(|p| p.key != key) || !glass(view, &s.cfg) || use_lens
             {
                 self.pane = None
             }
-            if let Some(engine) = engine
-                .filter(|_| !dock && glass(view, &s.cfg) && !self.fault && self.lens.is_none())
+            if let Some(engine) =
+                engine.filter(|_| !dock && glass(view, &s.cfg) && !self.fault && !use_lens)
             {
                 if self.pane.is_none() {
                     match engine.pane(self.h, key) {

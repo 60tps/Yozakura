@@ -35,23 +35,51 @@ pub fn tick_shot() {
 pub fn enabled() -> bool {
     static CONSENT: OnceLock<bool> = OnceLock::new();
     *CONSENT.get_or_init(|| {
-        !cfg!(test) && crate::config::local("Yozakura-Rust/local-glass.enabled").is_file()
+        !cfg!(test)
+            && (cfg!(feature = "external-glass") && available()
+                || crate::config::local("Yozakura-Rust/local-glass.enabled").is_file())
     })
 }
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Profile {
-    pub bounds: [i32; 4],
-    dock: bool,
-    radius: i32,
-    blur: i32,
-    lens: i32,
-    shine: i32,
-    density: i32,
-    saturation: i32,
-    wash: i32,
-    base: u32,
-    light: u32,
-    tint: u32,
+include!("optics/shared.rs");
+#[cfg(any(test, not(feature = "external-glass")))]
+include!("optics/kernel.rs");
+#[cfg(all(feature = "external-glass", not(test)))]
+mod plugin;
+#[cfg(all(feature = "external-glass", not(test)))]
+use plugin::{installed as available_impl, refract};
+pub fn available() -> bool {
+    #[cfg(all(feature = "external-glass", not(test)))]
+    {
+        available_impl()
+    }
+    #[cfg(any(test, not(feature = "external-glass")))]
+    {
+        true
+    }
+}
+// Run against the shipped module, without touching desktop windows or the user's settings.
+pub fn verify_renderer() -> bool {
+    if !available() {
+        return false;
+    }
+    let p = Profile {
+        bounds: [0, 0, 320, 96],
+        dock: true,
+        radius: 20,
+        blur: 19,
+        lens: 34,
+        shine: 28,
+        density: 0,
+        saturation: 62,
+        wash: 50,
+        base: 0x111111,
+        light: 0xffffff,
+        tint: 0,
+    };
+    let frame = refract(p, &vec![0x334455; 320 * 96]);
+    frame.len() == 320 * 96
+        && frame[..320].iter().all(|v| *v == 0)
+        && frame[48 * 320 + 160] >> 24 == 255
 }
 impl Profile {
     pub fn from(c: &Config, k: &str, bounds: [i32; 4]) -> Self {
@@ -76,7 +104,11 @@ impl Profile {
             saturation: c.n("glassSaturation", 62).clamp(0, 100),
             wash: c.n("glassWash", 50).clamp(0, 100),
             base: c.c(ui::key(k).0),
-            light: c.c("GlassLight"),
+            light: if c.s("GlassLight").is_empty() {
+                neutral(c.c("GlassLight"))
+            } else {
+                c.c("GlassLight")
+            },
             tint: if c.s("GlassTint").is_empty() {
                 neutral(c.c(ui::key(k).0))
             } else {
@@ -446,150 +478,6 @@ pub fn shape_island(out: &mut [u32], p: Profile, t: f32, background: Option<&[u3
 }
 
 /// Fixed-point colour interpolation in BGRA. Each pair of lanes has 8 spare bits.
-#[inline]
-fn mix(a: u32, b: u32, t: u32) -> u32 {
-    let f = |a: u32, b: u32| (((a & 0xff00ff) * (256 - t) + (b & 0xff00ff) * t) >> 8) & 0xff00ff;
-    f(a, b) | (f(a >> 8, b >> 8) << 8)
-}
-#[inline]
-fn sample(data: &[u32], w: usize, h: usize, x: f32, y: f32) -> u32 {
-    let x = x.clamp(0., w as f32 - 1.);
-    let y = y.clamp(0., h as f32 - 1.);
-    let i = y as usize * w + x as usize;
-    let j = i + usize::from((x as usize) + 1 < w);
-    let next = if y as usize + 1 < h { w } else { 0 };
-    let fx = ((x - x as usize as f32) * 256.) as u32;
-    let fy = ((y - y as usize as f32) * 256.) as u32;
-    mix(
-        mix(data[i], data[j], fx),
-        mix(data[i + next], data[j + next], fx),
-        fy,
-    )
-}
-/// Bilinear reconstruction of a separable blur on a reduced grid. The high
-/// frequency image is retained for the bevel so fine straight edges can bend.
-fn diffuse(raw: &[u32], w: usize, h: usize, step: usize) -> (Vec<u32>, usize, usize) {
-    let (a, b) = (w.div_ceil(step), h.div_ceil(step));
-    let mut grid = vec![0; a * b];
-    for (j, chunk) in raw.chunks(step * w).enumerate() {
-        for i in 0..a {
-            let (mut r, mut g, mut b, mut n) = (0, 0, 0, 0);
-            for row in chunk.chunks_exact(w) {
-                for &p in &row[i * step..((i + 1) * step).min(w)] {
-                    r += (p >> 16) & 255;
-                    g += (p >> 8) & 255;
-                    b += p & 255;
-                    n += 1;
-                }
-            }
-            grid[j * a + i] = (r / n) << 16 | (g / n) << 8 | (b / n);
-        }
-    }
-    let mut out = vec![0; a * b];
-    for y in 0..b {
-        for x in 0..a {
-            let i = y * a + x;
-            out[i] = mix(
-                grid[i],
-                mix(
-                    grid[i - usize::from(x > 0)],
-                    grid[i + usize::from(x + 1 < a)],
-                    128,
-                ),
-                128,
-            )
-        }
-    }
-    for y in 0..b {
-        for x in 0..a {
-            let i = y * a + x;
-            grid[i] = mix(
-                out[i],
-                mix(
-                    out[i - if y > 0 { a } else { 0 }],
-                    out[i + if y + 1 < b { a } else { 0 }],
-                    128,
-                ),
-                128,
-            )
-        }
-    }
-    (grid, a, b)
-}
-/// Local distance to a rounded rectangle and the outward unit normal.
-fn surface(x: f32, y: f32, hw: f32, hh: f32, r: f32) -> (f32, f32, f32) {
-    let (dx, dy) = (x.abs() - hw + r, y.abs() - hh + r);
-    if dx > 0. && dy > 0. {
-        let l = (dx * dx + dy * dy).sqrt();
-        (r - l, x.signum() * dx / l, y.signum() * dy / l)
-    } else if dx > dy {
-        (r - dx, x.signum(), 0.)
-    } else {
-        (r - dy, 0., y.signum())
-    }
-}
-// Transmission uses the brightness of the theme. A warm accent must not
-// become the illuminant of every surface when no glass tint was chosen.
-fn neutral(rgb: u32) -> u32 {
-    let y = (((rgb >> 16) & 255) * 54 + ((rgb >> 8) & 255) * 183 + (rgb & 255) * 19 + 128) >> 8;
-    y * 0x010101
-}
-fn optical_power(lens: i32) -> f32 {
-    1. - (1. - lens as f32 / 100.).powf(2.67)
-}
-
-// Adjust incident light before applying the user's tint or compositing text.
-fn vibrance(rgb: u32, luma: i32, saturation: i32) -> u32 {
-    let channel = |v: i32| (luma + (((v - luma) * saturation) >> 8)).clamp(0, 255) as u32;
-    channel((rgb >> 16 & 255) as i32) << 16
-        | channel((rgb >> 8 & 255) as i32) << 8
-        | channel((rgb & 255) as i32)
-}
-
-/// Snell's law, air into glass. The gradient approaches zero at the flat centre.
-fn offset(depth: f32, bevel: f32, lens: f32) -> f32 {
-    let t = (1. - depth / bevel).clamp(0., 1.);
-    // Ease both ends of the normal field. The derivative of the Snell
-    // displacement stays below 0.82 even at maximum strength.
-    let sine = 0.90 * t * t * (3. - 2. * t);
-    let cos = (1. - sine * sine).max(0.).sqrt();
-    let transmitted = sine / 1.49;
-    let ct = (1. - transmitted * transmitted).sqrt();
-    let tan = (sine * ct - cos * transmitted) / (cos * ct + sine * transmitted);
-    tan * bevel * 0.92 * lens.clamp(0., 1.)
-}
-// Estimate fine strokes independently of the scene colour. Two opposite
-// gradients a couple of pixels apart identify thin marks, not a solid edge.
-// Smooth the density field spatially to avoid visible boundaries as text scrolls.
-fn detail_map(raw: &[u32], w: usize, h: usize) -> (Vec<u32>, usize, usize) {
-    let (a, b) = (w.div_ceil(16), h.div_ceil(16));
-    let mut scores = vec![0u32; a * b];
-    let luma = |i: usize| {
-        let p = raw[i];
-        (((p >> 16 & 255) * 54 + (p >> 8 & 255) * 183 + (p & 255) * 19) >> 8) as i32
-    };
-    for y in 2..h.saturating_sub(2) {
-        for x in (2 + (y / 2 % 2)..w.saturating_sub(2)).step_by(2) {
-            let i = y * w + x;
-            let v = luma(i);
-            let peak = |k: usize| {
-                let l = v - luma(i - k);
-                let r = v - luma(i + k);
-                if l * r > 0 {
-                    l.abs().min(r.abs())
-                } else {
-                    0
-                }
-            };
-            scores[y / 16 * a + x / 16] += (peak(2).max(peak(2 * w)) - 18).clamp(0, 82) as u32;
-        }
-    }
-    for value in &mut scores {
-        *value = (*value * 255 / 740).min(255);
-    }
-    let (map, _, _) = diffuse(&scores, a, b, 1);
-    diffuse(&map, a, b, 1)
-}
 /// The settings preview uses only the drawn thumbnail.
 pub fn preview(g: &crate::paint::Canvas, c: &Config, k: &str, [x, y, w, h]: [i32; 4]) {
     let raw: Vec<_> = g
@@ -602,7 +490,11 @@ pub fn preview(g: &crate::paint::Canvas, c: &Config, k: &str, [x, y, w, h]: [i32
     let mut layer = crate::paint::Canvas::new(w, h);
     let mut p = Profile::from(c, k, [0, 0, w, h]);
     p.dock = false; // The preview already excludes the lift margins.
-    layer.data.copy_from_slice(&refract(p, &raw));
+    let pixels = refract(p, &raw);
+    if pixels.len() != layer.data.len() {
+        return;
+    }
+    layer.data.copy_from_slice(&pixels);
     if k == "island" {
         let opacity = c.n("ia", 100).clamp(20, 100) as u32 * 256 / 100;
         for pixel in &mut layer.data {
@@ -612,245 +504,6 @@ pub fn preview(g: &crate::paint::Canvas, c: &Config, k: &str, [x, y, w, h]: [i32
     g.blit(&layer, x, y);
 }
 
-fn refract(p: Profile, raw: &[u32]) -> Vec<u32> {
-    let [_, _, width, height] = p.bounds;
-    let (w, h) = (width as usize, height as usize);
-    if p.dock {
-        let mut face = p;
-        face.dock = false;
-        face.bounds[1] += 16;
-        face.bounds[3] = height - 24;
-        face.radius = p.radius.clamp(1, 30);
-        let mut result = vec![0; w * h];
-        let region = 16 * w..(h - 8) * w;
-        result[region.clone()].copy_from_slice(&refract(face, &raw[region]));
-        return result;
-    }
-    let (hw, hh) = (width as f32 * 0.5, height as f32 * 0.5);
-    let radius = (p.radius as f32).min(hw.min(hh));
-    // Recover highlights on
-    // low-contrast surfaces using only a sparse sample of the same local backdrop.
-    let mut mean = 0f32;
-    let mut square = 0f32;
-    let mut count = 0f32;
-    for &pixel in raw.iter().step_by(113) {
-        let l = ((pixel >> 16 & 255) * 54 + (pixel >> 8 & 255) * 183 + (pixel & 255) * 19) as f32
-            / 256.;
-        mean += l;
-        square += l * l;
-        count += 1.;
-    }
-    let spread = (square / count - (mean / count).powi(2)).max(0.).sqrt();
-    let calm = (1. - spread / 64.).clamp(0., 1.);
-    // Changing contrast should affect light, never move the image.
-    let strength = optical_power(p.lens);
-    let bevel = radius.max(1.).min(hh * 0.94).min(hw * 0.94);
-    let density = p.density as f32 * 0.01;
-    let mut out = vec![0; w * h];
-    // Never change the blur kernel as a window moves over text.
-    // A compact capsule needs a clear core and a noticeably curved shoulder.
-    let strip = height <= 64;
-    let compact = height <= 200;
-    // A clear optical face and a separate privacy blur for small background
-    // lettering. Preserve broad contours so the child lenses can bend them.
-    let step = 1
-        + (p.blur as usize).pow(2)
-            * (if strip {
-                5
-            } else if compact {
-                7
-            } else {
-                15
-            })
-            / 1296;
-    // The thin shoulder transmits a narrower cone of rays than the frosted face.
-    let shoulder_step = 1 + p.blur as usize / 25;
-    let (edge_map, ew, eh) = if shoulder_step > 1 {
-        diffuse(raw, w, h, shoulder_step)
-    } else {
-        (Vec::new(), 0, 0)
-    };
-    let edge_inv = 1. / shoulder_step as f32;
-    let edge_ray = |x: f32, y: f32| {
-        if shoulder_step == 1 {
-            sample(raw, w, h, x - 0.5, y - 0.5)
-        } else {
-            sample(&edge_map, ew, eh, x * edge_inv - 0.5, y * edge_inv - 0.5)
-        }
-    };
-    let saturation = p.saturation * 256 / 50;
-    let wash = p.wash as f32 / 100.;
-    let (details, dw, dh) = detail_map(raw, w, h);
-    let has_details = p.blur > 0 && details.iter().any(|&v| v > 0);
-    let diffusion = (p.blur as f32 / 14.).clamp(0., 1.);
-    let broad_step = if w * h > 360000 {
-        (1 + p.blur as usize).min(32)
-    } else {
-        (1 + p.blur as usize / 2).min(16)
-    };
-    let (broad, bw, bh) = if has_details {
-        diffuse(raw, w, h, broad_step)
-    } else {
-        (Vec::new(), 0, 0)
-    };
-    let broad_inv = 1. / broad_step as f32;
-    let (low, a, b) = diffuse(raw, w, h, step);
-    let inv = 1. / step as f32;
-    let tint = mix(mix(neutral(p.base), p.base, 40), p.tint, 84);
-    let illuminant = mix(neutral(p.light), p.light, 52);
-    let zoom_x = strength * (hw * 0.09).min(5.) / hw;
-    let tint_weight = density.powf(7.);
-    // The white point controls transmitted highlights separately from the
-    // dark tint. Calculate once per surface so adjacent rays remain coherent.
-    let white = (1. - density.powf(1.65)).max(0.001);
-    let transmission = 1. - tint_weight;
-    let compression = (transmission / white).max(1.).powi(2) - 1.;
-    // Cache the tone curve for the whole frame. Each of the 256 entries
-    // represents the transmission of one background luminance level.
-    let tone: [f32; 256] = std::array::from_fn(|level| {
-        let l = level as f32 / 255.;
-        1. - transmission / (1. + compression * l * l).sqrt()
-    });
-    // Only the already diffuse, flat interior is band limited. Keep
-    // curvature, clear glass, text and controls at native resolution.
-    let sparse = step >= 4 && w * h >= 150000 && w >= 128 && h >= 128;
-    let margin = (radius.ceil() as usize + 4).next_multiple_of(4);
-    let far_x = (w.saturating_sub(margin)) & !3;
-    let far_y = (h.saturating_sub(margin)) & !3;
-    let gloss = p.shine as f32 * (1. + 0.16 * calm);
-    let zoom_y = strength * (hh * 0.09).min(5.) / hh;
-    for y in 0..h {
-        let yy = y as f32 + 0.5;
-        let py0 = yy - (yy - hh) * zoom_y;
-        let v = py0 * inv - 0.5;
-        let vertical = (1. - yy / height as f32).powi(5);
-        for x in 0..w {
-            let xx = x as f32 + 0.5;
-            if sparse && x >= margin && x <= far_x && y >= margin && y <= far_y && (x | y) & 3 != 0
-            {
-                continue;
-            }
-            let px0 = xx - (xx - hw) * zoom_x;
-            let i = y * w + x;
-            let nearest = xx.min(width as f32 - xx).min(yy.min(height as f32 - yy));
-            let (mut d, nx, ny) = if nearest <= bevel.max(radius) {
-                surface(xx - hw, yy - hh, hw, hh, radius)
-            } else {
-                (nearest, 0., 0.)
-            };
-            if d < -0.5 {
-                continue;
-            }
-            // The face is flat before the corner normals meet.
-            let coverage = ((d + 0.5) * 256.).clamp(0., 256.) as u32;
-            d = d.max(0.);
-            let mut glint = 0.;
-            let mut transparency = 1.;
-            let mut rgb;
-            let (mut bx, mut by) = (px0, py0);
-            if d < bevel {
-                let t = 1. - d / bevel;
-                let curve = t * t * (3. - 2. * t);
-                let shift = offset(d, bevel, strength);
-                bx -= nx * shift;
-                by -= ny * shift;
-                let soft = sample(&low, a, b, bx * inv - 0.5, by * inv - 0.5);
-                let mut sharp = edge_ray(bx, by);
-                // Split only the outermost grazing rays, below one pixel at
-                // normal strength. Text is composited after optical sampling.
-                if t > 0.72 {
-                    let separation = (t - 0.72) * strength * 3.1;
-                    sharp = (edge_ray(bx + nx * separation, by + ny * separation) & 0xff0000)
-                        | (sharp & 0xff00)
-                        | (edge_ray(bx - nx * separation, by - ny * separation) & 255);
-                }
-                // Trace both entry and exit interfaces. The second image folds
-                // only at the rim, preserving the orientation of the main view.
-                let path = curve * strength;
-                if path > 0.01 {
-                    let through = shift * (1. + 0.5 * curve) + path * bevel * 0.52;
-                    let rear = edge_ray(bx - nx * through, by - ny * through);
-                    sharp = mix(sharp, rear, (path * (2. - path) * 252.) as u32);
-                }
-                let clarity = curve * (2. - strength) * strength * 246.;
-                rgb = mix(soft, sharp, clarity as u32);
-                // The normal tips towards the viewer as the bevel flattens.
-                // Two opposing light sources reflect at different angles.
-                let nz = (1. - curve * curve).max(0.).sqrt();
-                let fresnel = (1. - nz).powi(5);
-                let along = (xx - hw) / hw * ny.abs() + (yy - hh) / hh * nx.abs();
-                let top = (-(nx * 0.55 + ny * 0.83) - along * 0.29).clamp(0., 1.);
-                let bottom = ((nx * 0.84 + ny * 0.54) + along * 0.31).clamp(0., 1.);
-                let rim = (1. - d / 1.85).max(0.).powi(2);
-                let key = (0.50 * curve * top + 0.866 * nz).min(1.).powi(64);
-                let bounce = (0.77 * curve * bottom + 0.638 * nz).min(1.).powi(48);
-                glint = (0.17 + top * top + bottom * bottom) * (1.55 * fresnel + 6.9 * rim)
-                    + curve * (1.7 * key + 0.99 * bounce)
-                    + curve.powi(3) * (0.18 + 0.52 * (top + bottom));
-                transparency = 1. - 0.81 * curve * curve;
-            } else {
-                rgb = sample(&low, a, b, px0 * inv - 0.5, v);
-            }
-            let fine = if has_details {
-                sample(&details, dw, dh, bx / 16. - 0.5, by / 16. - 0.5) as f32 / 255.
-            } else {
-                0.
-            };
-            let fine = (fine * 2.35).min(1.);
-            let cover = fine * fine * (3. - 2. * fine) * diffusion;
-            if cover > 0. {
-                let veil = sample(&broad, bw, bh, bx * broad_inv - 0.5, by * broad_inv - 0.5);
-                rgb = mix(
-                    rgb,
-                    veil,
-                    (cover * (254. - 18. * (1. - transparency))) as u32,
-                );
-            }
-            // Preserve a dark text bed over bright windows without turning
-            // low-light scenes into a uniform dark pane.
-            let sum = ((rgb >> 16) & 255) * 54 + ((rgb >> 8) & 255) * 183 + (rgb & 255) * 19;
-            let luma = sum as f32 * (1. / 65280.);
-            rgb = vibrance(rgb, ((sum + 128) >> 8) as i32, saturation);
-            let bright = ((luma - 0.25) * 1.35).clamp(0., 1.);
-            // Compress bright backgrounds monotonically, retaining local contrast.
-            // Preserve saturated contours that would clip to the same white point
-            // as a neutral page. Keep fully opaque tint and greys unchanged.
-            let (red, green, blue) = ((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
-            let chroma = (red.max(green).max(blue) - red.min(green).min(blue)) as f32 / 255.;
-            let attenuation = tone[((sum + 128) >> 8) as usize] * (1. - chroma * white * 0.94);
-            let weight = attenuation * (transparency + (1. - transparency) * cover * 0.68);
-            rgb = mix(rgb, tint, (weight * 256.) as u32);
-            // A diffuse surface wash, optically separate from specular shine.
-            let surface_light = wash * (1. - bright * 0.76) * (6. + 22. * vertical + 4. * calm);
-            rgb = mix(rgb, illuminant, surface_light as u32);
-            let sheen = glint + vertical * 0.19;
-            let result = mix(rgb, illuminant, (sheen * gloss).min(228.) as u32);
-            out[i] = mix(0, result | 0xff000000, coverage);
-        }
-    }
-    if sparse {
-        // Reconstruct from the grid with separable linear filtering.
-        for y in (margin..=far_y).step_by(4) {
-            for x in (margin..far_x).step_by(4) {
-                let i = y * w + x;
-                let (a, b) = (out[i], out[i + 4]);
-                out[i + 1] = mix(a, b, 64);
-                out[i + 2] = mix(a, b, 128);
-                out[i + 3] = mix(a, b, 192);
-            }
-            if y > margin {
-                for x in margin..=far_x {
-                    let i = y * w + x;
-                    let (a, b) = (out[i - 4 * w], out[i]);
-                    out[i - 3 * w] = mix(a, b, 64);
-                    out[i - 2 * w] = mix(a, b, 128);
-                    out[i - w] = mix(a, b, 192);
-                }
-            }
-        }
-    }
-    out
-}
 /// Secondary surfaces bend the already transmitted scene. Text and glyphs are
 /// painted afterwards and are never sampled or magnified.
 fn control_lens(
@@ -902,13 +555,13 @@ fn control_lens(
                     out[idx] = mix(
                         out[idx],
                         0xff000000,
-                        (shadow * shadow * 34. * (1. - (ink[idx] >> 24) as f32 / 255.)) as u32,
+                        (shadow * shadow * 12. * (1. - (ink[idx] >> 24) as f32 / 255.)) as u32,
                     )
                 }
                 continue;
             }
             let edge = (1. - d / bevel).clamp(0., 1.);
-            let shift = offset(d.max(0.), bevel, strength * power) * (1.65 + 0.72 * edge);
+            let shift = offset(d.max(0.), bevel, strength * power) * (1.04 + 0.22 * edge);
             let magnify = 0.045 + press * 0.075;
             let px = i as f32 - nx * shift - (dx * magnify + tilt.0 * 4.) * strength;
             let py = j as f32 - ny * shift - (dy * magnify + tilt.1 * 4.) * strength;
@@ -916,37 +569,18 @@ fn control_lens(
             if under >> 24 < 255 {
                 under = scene[idx];
             }
-            // At grazing incidence a second, reversed view of the environment
-            // rides the inside shoulder, separate from the transmitted image.
-            if edge > 0.41 {
-                let ray = (edge - 0.41) * 1.695;
-                let reach = (0.24 + 0.69 * ray) * hw.min(hh).min(42.) * strength;
-                let sx = i as f32 + nx * reach - tilt.0 * 6.;
-                let sy = j as f32 + ny * reach - tilt.1 * 6.;
-                let inset = sx.min(sy).min(w as f32 - 1. - sx).min(h as f32 - 1. - sy);
-                if inset > 0. {
-                    let env = sample(scene, w as usize, h as usize, sx, sy);
-                    if env >> 24 == 255 {
-                        let visible = (inset / 7.).min(1.);
-                        under = mix(under, env, (ray * ray * strength * visible * 154.) as u32);
-                    }
-                }
-            }
             let angular =
                 ((nx * 0.66 + ny * 0.75) + ny.abs() * dx / hw * 0.48 + nx.abs() * dy / hh * 0.52)
                     .abs()
                     .min(1.);
-            let rim = (1. - d.max(0.) / 2.4).max(0.).powi(2);
+            let rim = (1. - d.max(0.) / 1.85).max(0.).powi(2);
             let hot_spot = proximity
                 * (1. - ((vx - dx).powi(2) + (vy - dy).powi(2)) / 6200.)
                     .max(0.)
                     .powi(2);
-            let reflection = (0.12 + 0.88 * angular.powi(4) + hot_spot * 0.72)
-                * (rim * 6.7 + edge.powi(8) * 1.1);
-            let band = (1. - (edge - 0.64).abs() / 0.32).max(0.).powi(2);
-            let light = (0.5 - 0.5 * dy / hh).powi(3) * 0.34
-                + band * (0.16 + 0.73 * (1. - angular))
-                + edge.powi(3) * 0.25;
+            let reflection = (0.18 + 0.82 * angular.powi(3) + hot_spot * 0.5)
+                * (rim * 3.4 + edge.powi(6) * 0.48);
+            let light = (0.5 - 0.5 * dy / hh).powi(3) * 0.13 + edge.powi(3) * 0.10;
             let reflected = mix(
                 under,
                 p.light | 0xff000000,
@@ -1109,7 +743,13 @@ impl Buffer {
         {
             return None;
         }
-        if x < 0 || y < 0 || x + w > GetSystemMetrics(0) || y + h > GetSystemMetrics(1) {
+        let left = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        let top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        if x + w <= left
+            || y + h <= top
+            || x >= left + GetSystemMetrics(SM_CXVIRTUALSCREEN)
+            || y >= top + GetSystemMetrics(SM_CYVIRTUALSCREEN)
+        {
             return None;
         }
         // Install the filter after the HWND is visible at its final size.
@@ -1161,6 +801,8 @@ impl Reader {
         let thread = std::thread::Builder::new()
             .name("Yozakura backdrop".into())
             .spawn(move || {
+                static MAG: Mutex<()> = Mutex::new(());
+                let Ok(_guard) = MAG.try_lock() else { return };
                 let service = Magnifier(unsafe { MagInitialize() != 0 });
                 if !service.0 {
                     return;
@@ -1206,14 +848,29 @@ impl Reader {
 impl Drop for Reader {
     fn drop(&mut self) {
         self.tx.take();
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
+        // Closing tx ends the loop without waiting on the window thread.
+        self.thread.take();
     }
 }
-thread_local! {static READER:Option<Reader>=Reader::new();}
+thread_local! {static READER:std::cell::RefCell<std::rc::Weak<Reader>>=const{std::cell::RefCell::new(std::rc::Weak::new())};}
 type Frame = Option<(Profile, Vec<u32>)>;
+fn sample_delay(w: i32, h: i32, still: u32) -> u64 {
+    match (w * h >= 150000, still) {
+        (true, 0..=3) => 16,
+        (true, _) => 24,
+        (false, 0..=3) if h > 60 => 17,
+        (false, 0..=3) => 31,
+        _ => 33,
+    }
+}
+#[test]
+fn idle_sampling_has_bounded_latency() {
+    for size in [(892, 622), (250, 34), (358, 144)] {
+        assert!(sample_delay(size.0, size.1, 1000) <= 33);
+    }
+}
 pub struct Lens {
+    _reader: std::rc::Rc<Reader>,
     profile: Profile,
     sender: Option<Sender<Profile>>,
     ready: Arc<Mutex<Frame>>,
@@ -1283,7 +940,18 @@ pub fn verify_dock(s: &crate::ui::State, w: i32, h: i32) {
 }
 impl Lens {
     pub fn start(hwnd: HWND, p: Profile) -> Option<Self> {
-        let reader = READER.with(|r| r.as_ref()?.tx.clone())?;
+        let owner = READER.with_borrow_mut(|r| {
+            if let Some(reader) = r
+                .upgrade()
+                .filter(|r| r.thread.as_ref().is_some_and(|t| !t.is_finished()))
+            {
+                return Some(reader);
+            }
+            let reader = std::rc::Rc::new(Reader::new()?);
+            *r = std::rc::Rc::downgrade(&reader);
+            Some(reader)
+        })?;
+        let reader = owner.tx.clone()?;
         let (sender, rx) = mpsc::channel::<Profile>();
         let ready = Arc::new(Mutex::new(None));
         let result = ready.clone();
@@ -1294,6 +962,7 @@ impl Lens {
                 let mut profile = p;
                 let mut previous = Vec::new();
                 let mut still = 0u32;
+                let mut last_sample = std::time::Instant::now();
                 loop {
                     let started = std::time::Instant::now();
                     let [_, _, w, h] = profile.bounds;
@@ -1303,11 +972,15 @@ impl Lens {
                         break;
                     }
                     if let Ok(Some(raw)) = received.recv_timeout(Duration::from_millis(200)) {
+                        last_sample = std::time::Instant::now();
                         if raw == previous {
                             still = still.saturating_add(1)
                         } else {
                             still = 0;
                             let pixels = refract(profile, &raw);
+                            if pixels.len() != raw.len() {
+                                break;
+                            }
                             previous = raw;
                             *result.lock().unwrap() = Some((profile, pixels));
                             unsafe {
@@ -1315,23 +988,10 @@ impl Lens {
                             }
                         }
                     }
-                    let delay = if w * h >= 150000 {
-                        if still >= 16 {
-                            55
-                        } else if still >= 4 {
-                            32
-                        } else {
-                            16
-                        }
-                    } else if still >= 16 {
-                        180
-                    } else if still >= 4 {
-                        80
-                    } else if h <= 60 {
-                        31
-                    } else {
-                        17
-                    };
+                    if last_sample.elapsed() >= Duration::from_millis(650) {
+                        break;
+                    }
+                    let delay = sample_delay(w, h, still);
                     match rx.recv_timeout(
                         Duration::from_millis(delay)
                             .saturating_sub(started.elapsed())
@@ -1356,6 +1016,7 @@ impl Lens {
             sender: Some(sender),
             ready,
             worker: worker.ok(),
+            _reader: owner,
             pixels: vec![],
         })
     }
@@ -1427,7 +1088,7 @@ impl Lens {
             if ray >> 24 == 255 {
                 out[at] = mix(out[at], ray, (lift * visible * 108.).min(196.) as u32);
             }
-            let strength = lift * p.shine as f32 * (0.6 + 3.1 * (1. - d / 3.).max(0.)) * visible;
+            let strength = lift * p.shine as f32 * (0.24 + 1.6 * (1. - d / 2.5).max(0.)) * visible;
             out[at] = mix(out[at], p.light | 0xff000000, strength.min(180.) as u32);
         };
         for y in (my - span).max(0)..(my + span).min(h) {
@@ -1444,6 +1105,9 @@ impl Lens {
                 }
             }
         }
+    }
+    pub fn failed(&self) -> bool {
+        self.worker.as_ref().is_none_or(|t| t.is_finished())
     }
     pub fn refresh(&mut self, p: Profile, island: bool) -> bool {
         if self.profile != p {
@@ -1531,9 +1195,7 @@ impl Lens {
 impl Drop for Lens {
     fn drop(&mut self) {
         self.sender.take();
-        if let Some(t) = self.worker.take() {
-            let _ = t.join();
-        }
+        self.worker.take();
     }
 }
 #[cfg(test)]
@@ -1781,6 +1443,47 @@ mod tests {
             last = brightness;
             assert!((pixel >> 16 & 255).abs_diff(pixel >> 8 & 255) <= 3);
         }
+    }
+    #[test]
+    fn monochrome_edges_stay_neutral_without_an_explicit_tint() {
+        let mut cfg = Config::load();
+        cfg.set("StartBg", "#51216E");
+        cfg.set("GlassLight", "");
+        cfg.set("GlassTint", "");
+        cfg.set("lens", 82);
+        cfg.set("shine", 42);
+        let profile = Profile::from(&cfg, "start", [0, 0, 240, 128]);
+        let stripes = (0..240 * 128)
+            .map(|i| {
+                if (i % 240 + i / 240) % 9 < 4 {
+                    0xffffff
+                } else {
+                    0
+                }
+            })
+            .collect::<Vec<_>>();
+        let scene = refract(profile, &stripes);
+        let ink = vec![0; scene.len()];
+        let mut frame = scene.clone();
+        control_lens(
+            profile,
+            [12, 12, 216, 40, 20],
+            (30, 18),
+            Pulse::default(),
+            &scene,
+            &ink,
+            &mut frame,
+        );
+        for pixel in frame {
+            let r = (pixel >> 16) & 255;
+            assert_eq!(r, (pixel >> 8) & 255);
+            assert_eq!(r, pixel & 255);
+        }
+        cfg.set("GlassTint", "#2468AC");
+        assert_eq!(
+            Profile::from(&cfg, "start", [0, 0, 240, 128]).tint,
+            0x2468ac
+        );
     }
     #[test]
     fn optical_controls_are_independent() {

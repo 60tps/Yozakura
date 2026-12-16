@@ -2,17 +2,17 @@
 
 A desktop and taskbar for Windows 11, written in Rust. Search your apps, control music and check notifications from the desktop. Use the classic theme or turn on Liquid Glass for live refraction.
 
-**[Download Yozakura 2.0.0 for Windows x64](https://github.com/60tps/Yozakura/releases/download/v2.0.0/Yozakura-Setup-2.0.0.exe)** · [Polski](docs/PL.md) · [Français](docs/FR.md) · [Build instructions](BUILD.md)
+**[Download Yozakura 2.0.1 for Windows x64](https://github.com/60tps/Yozakura/releases/download/v2.0.1/Yozakura-Setup-2.0.1.exe)** · [Polski](docs/PL.md) · [Français](docs/FR.md) · [Build instructions](BUILD.md)
 
 ![Yozakura setup](docs/setup.png)
 
 ## First launch
 
 1. Close any running copy of Yozakura, including the old C# app. If you enabled its sign-in shortcut, disable it before enabling the new one.
-2. Run `Yozakura-Setup-2.0.0.exe`. Setup starts in English. You can switch to Polish or French in the top right. The desktop shortcut and automatic startup are optional.
+2. Run `Yozakura-Setup-2.0.1.exe`. Setup starts in English. You can switch to Polish or French in the top right. The desktop shortcut and automatic startup are optional.
 3. Choose **Open Yozakura** or launch **Yozakura 2** from Start. Press **Ctrl + Alt + Y** to change the app language, taskbar, wallpaper and colors.
 
-Setup installs for your account only. The installer is unsigned. Compare its SHA-256 hash with the file attached to the [release](https://github.com/60tps/Yozakura/releases/tag/v2.0.0) before running it.
+Setup installs for your account only. The installer is unsigned. Compare its SHA-256 hash with the file attached to the [release](https://github.com/60tps/Yozakura/releases/tag/v2.0.1) before running it.
 
 ## Using the desktop
 

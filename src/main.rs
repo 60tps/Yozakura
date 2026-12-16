@@ -83,6 +83,7 @@ struct Runtime {
     _keys: Option<Keys>,
     wins: Vec<Window>,
     engine: Option<Engine>,
+    attempted_gpu: bool,
     s: State,
     tx: Sender<(String, i32)>,
     rx: Receiver<Msg>,
@@ -107,15 +108,10 @@ const WIDGET: usize = 2;
 const ISLAND: usize = 3;
 const HUD: usize = 4;
 unsafe fn area() -> RECT {
-    let mut rect = zeroed();
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut rect as *mut _ as _, 0);
-    rect
+    shell::task_monitor().rcWork
 }
 impl Runtime {
     unsafe fn new(preview: bool) -> Self {
-        let engine = Engine::new()
-            .map_err(|e| eprintln!("GPU unavailable {e}"))
-            .ok();
         let wins = ["panel", "bar", "widget", "island", "hud"]
             .into_iter()
             .map(|name| Window::new(name, preview && name != "panel"))
@@ -151,7 +147,8 @@ impl Runtime {
             _tray: tray,
             _keys: keys,
             wins,
-            engine,
+            engine: None,
+            attempted_gpu: false,
             s,
             tx,
             rx,
@@ -184,7 +181,8 @@ impl Runtime {
                 self.lease = Lease::take(self.wins[BAR].h)
             }
             if let Some(ref b) = self.lease {
-                self.rect = b.rect(ui::bar_height(&self.s.cfg))
+                self.rect = b.rect(ui::bar_height(&self.s.cfg));
+                self.s.screen.0 = self.rect.right - self.rect.left;
             } else {
                 self.original = true;
                 self.notify("Windows taskbar active");
@@ -249,6 +247,8 @@ impl Runtime {
         self.s.panel.clear();
         self.s.notes.clear();
         self.s.note_logos.clear();
+        self.s.thumbs.clear();
+        self.s.start_icons.clear();
         self.wins[PANEL].dismiss(&self.s);
         if self.s.preview {
             self.running = false
@@ -406,6 +406,11 @@ impl Runtime {
                     }
                 }
                 Msg::Apps(v) => {
+                    if self.drag.as_ref().is_some_and(|(h, _)| {
+                        matches!(h.action.split(':').next(), Some("app" | "menu" | "pin"))
+                    }) {
+                        self.drag = None;
+                    }
                     self.s.update_catalog(v);
                     self.s.load_icons();
                     self.all();
@@ -495,9 +500,17 @@ impl Runtime {
                     self.s.radio = r;
                     self.wins[PANEL].dirty = true
                 }
-                Msg::Weather(v) => {
-                    self.s.weather = v;
-                    self.wins[WIDGET].dirty = true
+                Msg::Weather(place, v) => {
+                    if self.s.cfg.s("locations").lines().next() == Some(place.as_str()) {
+                        self.s.weather = v;
+                        self.wins[WIDGET].dirty = true
+                    }
+                }
+                Msg::Cities(query, rows) => {
+                    if self.s.panel == "Locations" && self.s.query == query {
+                        self.s.rows = rows;
+                        self.wins[PANEL].dirty = true
+                    }
                 }
                 Msg::Error(x) => self.notify(&x),
                 Msg::Cover(b) => {
@@ -575,7 +588,7 @@ impl Runtime {
             } else {
                 (0, a, b)
             };
-            if (point.y <= 7 && (point.x - self.s.screen.0 / 2).abs() < 82)
+            if (point.y <= 7 && (point.x - unsafe { GetSystemMetrics(0) } / 2).abs() < 82)
                 || (w.visible
                     && point.x >= x + offset
                     && point.x < x + offset + width
@@ -651,6 +664,19 @@ impl Runtime {
                         .position(|a| a.hwnd == t.hwnd && a.pid == t.pid)
                         .unwrap_or(usize::MAX)
                 });
+                if let Some(i) = self
+                    .drag
+                    .as_ref()
+                    .and_then(|(hit, _)| hit.action.strip_prefix("win:")?.parse::<usize>().ok())
+                {
+                    let same = known
+                        .get(i)
+                        .zip(fresh.get(i))
+                        .is_some_and(|(a, b)| a.hwnd == b.hwnd && a.pid == b.pid);
+                    if !same {
+                        self.drag = None;
+                    }
+                }
                 self.s.tasks = fresh;
                 self.s.load_icons();
                 self.wins[BAR].dirty = true
@@ -670,9 +696,25 @@ impl Runtime {
     }
     fn render(&mut self) {
         optics::tick_shot();
+        // Live refraction uses the local reader. Only the fallback needs D3D.
+        let fallback = self.s.cfg.on("glass")
+            && optics::available()
+            && (self.s.cfg.n("lens", 34) == 0
+                || !optics::enabled()
+                || self.wins.iter().any(|w| w.retry_lens.is_some()));
+        if fallback && !self.attempted_gpu {
+            self.attempted_gpu = true;
+            self.engine = unsafe { Engine::new() }.ok();
+        } else if !fallback && self.attempted_gpu {
+            for win in &mut self.wins {
+                win.pane = None;
+            }
+            self.engine = None;
+            self.attempted_gpu = false;
+        }
         let s = &self.s;
         let c = &s.cfg;
-        let sw = s.screen.0;
+        let sw = unsafe { GetSystemMetrics(0) };
         let sh = s.screen.1;
         let fullscreen = !s.preview && full() && s.panel.is_empty();
         let game = c.n("profile", 0) == 3 || c.n("profile", 0) == 0 && c.on("gaming") && fullscreen;
@@ -740,11 +782,12 @@ impl Runtime {
             let k = &s.panel;
             let (w, h) = dims(k, s);
             let r = unsafe { area() };
+            let center_x = r.left + (r.right - r.left - w) / 2;
             let (x, y) = match key(k).1 {
                 "controls" | "notes" if glass("bar", c) && self.wins[BAR].visible => {
                     let [left, _, width, _] = self.wins[BAR].rect;
                     (
-                        (left + width - w).clamp(0, (r.right - w - 10).max(0)),
+                        (left + width - w).clamp(r.left, (r.right - w - 10).max(r.left)),
                         r.bottom - h - 12,
                     )
                 }
@@ -761,7 +804,7 @@ impl Runtime {
                         r.right - offset
                     };
                     (
-                        (center - w / 2).clamp(0, (r.right - w - 10).max(0)),
+                        (center - w / 2).clamp(r.left, (r.right - w - 10).max(r.left)),
                         r.bottom - h - 10,
                     )
                 }
@@ -769,10 +812,15 @@ impl Runtime {
                     s.anchor.0.min(r.right - w - 8).max(r.left),
                     s.anchor.1.min(r.bottom - h - 8).max(r.top),
                 ),
-                "launcher" => ((sw - w) / 2, r.bottom - h - 12),
-                _ => ((sw - w) / 2, (r.bottom - h) / 2),
+                "launcher" => (center_x, r.bottom - h - 12),
+                _ => (center_x, r.top + (r.bottom - r.top - h) / 2),
             };
-            self.wins[PANEL].render(s, self.engine.as_ref(), k, [x.max(0), y.max(0), w, h]);
+            self.wins[PANEL].render(
+                s,
+                self.engine.as_ref(),
+                k,
+                [x.max(r.left), y.max(r.top), w, h],
+            );
         } else {
             self.wins[PANEL].finish_dismiss(s);
         }
@@ -1499,21 +1547,37 @@ impl Runtime {
             {
                 match cmd {
                     "lock" => unsafe {
-                        LockWorkStation();
+                        if LockWorkStation() == 0 {
+                            self.notify("Unavailable on this device");
+                        }
                     },
                     "sleep" => unsafe {
-                        SetSuspendState(0, 0, 0);
+                        if SetSuspendState(0, 0, 0) == 0 {
+                            self.notify("Unavailable on this device");
+                        }
                     },
                     _ => {
-                        launch(
-                            r"C:\Windows\System32\shutdown.exe",
-                            "open",
-                            match cmd {
-                                "restart" => "/r /t 0",
-                                "logout" => "/l",
-                                _ => "/s /t 0",
-                            },
-                        );
+                        let mut buf = [0u16; 32768];
+                        let n = unsafe {
+                            windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW(
+                                buf.as_mut_ptr(),
+                                buf.len() as u32,
+                            )
+                        } as usize;
+                        if n == 0
+                            || n >= buf.len()
+                            || !launch(
+                                &format!(r"{}\shutdown.exe", String::from_utf16_lossy(&buf[..n])),
+                                "open",
+                                match cmd {
+                                    "restart" => "/r /t 0",
+                                    "logout" => "/l",
+                                    _ => "/s /t 0",
+                                },
+                            )
+                        {
+                            self.notify("Unavailable on this device")
+                        }
                     }
                 }
             }
@@ -1536,6 +1600,9 @@ impl Runtime {
                         self.search.focus();
                     }
                     s.query.clear();
+                    if s.panel == "Locations" {
+                        s.rows.clear();
+                    }
                     s.cursor = 0;
                     s.scroll = 0
                 } else if s.preview && s.panel != "Desktop" {
@@ -1556,6 +1623,9 @@ impl Runtime {
             },
             VK_BACK => {
                 s.query.pop();
+                if s.panel == "Locations" {
+                    s.rows.clear();
+                }
                 s.cursor = 0;
                 s.scroll = 0;
                 s.load_icons()
@@ -1664,6 +1734,9 @@ impl Runtime {
                         {
                             s.keyboard_selection = false;
                             s.query.push(ch);
+                            if s.panel == "Locations" {
+                                s.rows.clear();
+                            }
                             s.scroll = 0;
                             s.cursor = 0;
                             s.load_icons()
@@ -1741,7 +1814,15 @@ impl Runtime {
                 self.wins[idx].hot = (-1, -1);
                 self.wins[idx].dirty = true;
             }
-            WM_CAPTURECHANGED => self.wins[idx].touch.up(),
+            WM_CAPTURECHANGED => {
+                self.wins[idx].touch.up();
+                if self.drag.as_ref().is_some_and(|(_, from)| *from == idx) {
+                    self.drag = None;
+                }
+                if idx == WIDGET {
+                    self.moving = None;
+                }
+            }
             WM_LBUTTONUP | WM_RBUTTONUP => {
                 self.wins[idx].touch.up();
                 if self.moving.take().is_some() {
@@ -2074,6 +2155,7 @@ unsafe fn smoke() {
     let mut s = State::new(true, (1920, 1080));
     // Exercise the non-refractive layouts without touching the saved profile.
     if std::env::args().any(|a| a == "--glass-smoke") {
+        assert!(optics::verify_renderer(), "Glass renderer unavailable");
         s.cfg.set("glass", true);
     } else if std::env::args().any(|a| a == "--classic-smoke") {
         s.cfg.set("glass", false);
@@ -2403,13 +2485,107 @@ fn status(msg: &str) {
         let _ = writeln!(log, "{}  {msg}", chrono::Local::now().format("%F %T"));
     }
 }
+#[test]
+#[ignore = "Runs the local rendering and media stack in hidden windows"]
+fn memory_probe() {
+    unsafe {
+        let _ = RoInitialize(RO_INIT_SINGLETHREADED);
+        paint::start();
+        window::init();
+        let show = |stage: &str| {
+            use windows_sys::Win32::System::ProcessStatus::*;
+            let mut counters: PROCESS_MEMORY_COUNTERS_EX = zeroed();
+            counters.cb = size_of_val(&counters) as u32;
+            assert_ne!(
+                K32GetProcessMemoryInfo(
+                    GetCurrentProcess(),
+                    (&mut counters as *mut PROCESS_MEMORY_COUNTERS_EX).cast(),
+                    counters.cb
+                ),
+                0
+            );
+            println!(
+                "{stage}: private commit {} MiB, total WS {} MiB",
+                counters.PrivateUsage >> 20,
+                counters.WorkingSetSize >> 20
+            );
+        };
+        show("initial");
+        let mut s = State::new(true, (1920, 1080));
+        s.cfg.set("glass", false);
+        s.update_catalog(catalog());
+        s.tasks = shell::windows();
+        s.load_icons();
+        show("catalog");
+        let mut win = Window::new("memory", true);
+        for i in 0..15 {
+            for name in ["start", "Desktop", "Liquid Glass", "quick", "Media"] {
+                s.panel = name.into();
+                s.load_icons();
+                let (w, h) = dims(name, &s);
+                win.dirty = true;
+                win.render(&s, None, name, [-4000, 0, w, h]);
+                win.hide();
+            }
+            if matches!(i, 0 | 7 | 14) {
+                show(&format!("menu cycle {}", i + 1));
+            }
+        }
+        let engine = Engine::new().ok();
+        show("with fallback GPU device");
+        drop(engine);
+        show("after GPU release");
+        let path = wall_path(&s.cfg);
+        if !path.is_empty() {
+            use windows::Win32::Media::MediaFoundation::*;
+            let mut player = None;
+            MFPCreateMediaPlayer(
+                windows::core::PCWSTR(wide(&path).as_ptr()),
+                false,
+                MFP_CREATION_OPTIONS(0),
+                None,
+                windows::Win32::Foundation::HWND(win.h),
+                Some(&mut player),
+            )
+            .unwrap();
+            let player = player.unwrap();
+            player.SetMute(true).unwrap();
+            player.Play().unwrap();
+            for _ in 0..150 {
+                let mut msg = zeroed();
+                while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                    TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            println!("Playback state {:?}", player.GetState().unwrap().0);
+            show("video playback");
+            player.Shutdown().unwrap();
+            drop(player);
+            show("video stopped");
+        }
+    }
+}
 unsafe fn entry() {
     let args: Vec<_> = std::env::args().collect();
+    if args.iter().any(|a| a == "--verify-renderer") {
+        std::process::exit(if optics::verify_renderer() { 0 } else { 1 });
+    }
     if args.iter().any(|a| a == "--quit") {
         let ev = OpenEventW(EVENT_MODIFY_STATE, 0, wide(EXIT_EVENT).as_ptr());
         if !ev.is_null() {
             SetEvent(ev);
             CloseHandle(ev);
+        }
+        return;
+    }
+    if args.get(1).map(String::as_str) == Some("--icon-guard") {
+        if let (Some(id), Some(pid)) = (
+            args.get(2).and_then(|v| v.parse().ok()),
+            args.get(3).and_then(|v| v.parse().ok()),
+        ) {
+            desktop::icon_guard(id, pid);
         }
         return;
     }

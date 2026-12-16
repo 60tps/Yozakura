@@ -90,6 +90,13 @@ fn transport(op: &str, value: i32) -> Result<bool> {
         _ => p.TryTogglePlayPauseAsync()?,
     }
     .get()
+    .and_then(|ok| {
+        if ok {
+            Ok(true)
+        } else {
+            Err(windows::Win32::Foundation::E_FAIL.into())
+        }
+    })
 }
 unsafe fn output() -> Result<IMMDevice> {
     let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
@@ -286,6 +293,7 @@ fn notes() -> Result<Vec<Note>> {
 pub fn radios(toggle: Option<RadioKind>) -> Result<[Option<bool>; 2]> {
     let mut v = [None, None];
     let list = Radio::GetRadiosAsync()?.get()?;
+    let mut matching = Vec::new();
     for i in 0..list.Size()? {
         let r = list.GetAt(i)?;
         let k = r.Kind()?;
@@ -296,17 +304,29 @@ pub fn radios(toggle: Option<RadioKind>) -> Result<[Option<bool>; 2]> {
         } else {
             continue;
         };
-        if toggle == Some(k) {
-            let s = if r.State()? == RadioState::On {
-                RadioState::Off
-            } else {
-                RadioState::On
-            };
-            if r.SetStateAsync(s)?.get()? != RadioAccessStatus::Allowed {
+        let on = r.State()? == RadioState::On;
+        v[n] = Some(v[n].unwrap_or(false) || on);
+        matching.push((r, k));
+    }
+    if let Some(kind) = toggle {
+        let n = if kind == RadioKind::WiFi { 0 } else { 1 };
+        if v[n].is_none() {
+            return Err(windows::Win32::Foundation::E_FAIL.into());
+        }
+        let desired = if v[n].unwrap_or(false) {
+            RadioState::Off
+        } else {
+            RadioState::On
+        };
+        for (radio, k) in &matching {
+            if *k == kind
+                && radio.State()? != desired
+                && radio.SetStateAsync(desired)?.get()? != RadioAccessStatus::Allowed
+            {
                 return Err(windows::Win32::Foundation::E_ACCESSDENIED.into());
             }
         }
-        v[n] = Some(r.State()? == RadioState::On)
+        v[n] = Some(desired == RadioState::On);
     }
     Ok(v)
 }
@@ -459,19 +479,30 @@ impl Gpu {
         if m.is_null() {
             return None;
         }
-        let init: unsafe extern "C" fn() -> i32 =
-            std::mem::transmute(GetProcAddress(m, c"nvmlInit_v2".as_ptr().cast())?);
-        let get: unsafe extern "C" fn(u32, *mut HANDLE) -> i32 = std::mem::transmute(
-            GetProcAddress(m, c"nvmlDeviceGetHandleByIndex_v2".as_ptr().cast())?,
-        );
-        let mut d = null_mut();
-        if init() != 0 || get(0, &mut d) != 0 {
-            return None;
+        let device = (|| {
+            let init: unsafe extern "C" fn() -> i32 =
+                std::mem::transmute(GetProcAddress(m, c"nvmlInit_v2".as_ptr().cast())?);
+            let shutdown: unsafe extern "C" fn() -> i32 =
+                std::mem::transmute(GetProcAddress(m, c"nvmlShutdown".as_ptr().cast())?);
+            let get: unsafe extern "C" fn(u32, *mut HANDLE) -> i32 = std::mem::transmute(
+                GetProcAddress(m, c"nvmlDeviceGetHandleByIndex_v2".as_ptr().cast())?,
+            );
+            if init() != 0 {
+                return None;
+            }
+            let mut d = null_mut();
+            if get(0, &mut d) != 0 || d.is_null() {
+                shutdown();
+                return None;
+            }
+            Some(d)
+        })();
+        if let Some(device) = device {
+            Some(Self { module: m, device })
+        } else {
+            FreeLibrary(m);
+            None
         }
-        Some(Self {
-            module: m,
-            device: d,
-        })
     }
     unsafe fn poll(&self) -> Option<(u32, u32)> {
         let load: unsafe extern "C" fn(HANDLE, *mut u64) -> i32 =
@@ -621,12 +652,57 @@ pub enum Msg {
     Notes(Option<Vec<Note>>),
     NoteLogo(u32, Vec<u8>),
     Error(String),
-    Weather(String),
+    Weather(String, String),
+    Cities(String, Vec<(String, String)>),
 }
 pub fn work() -> (Sender<(String, i32)>, Receiver<Msg>) {
     let (tx, rx) = channel::<(String, i32)>();
     let (a, b) = channel();
     let send = a.clone();
+    // Keep network and player commands off the device/statistics thread.
+    let (weather_tx, weather_rx) = channel::<String>();
+    let weather_send = a.clone();
+    std::thread::spawn(move || {
+        let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
+        while let Ok(first) = weather_rx.recv() {
+            let mut city = None;
+            let mut forecast = None;
+            for op in std::iter::once(first).chain(weather_rx.try_iter()) {
+                if op.starts_with("cities:") {
+                    city = Some(op);
+                } else if op.starts_with("forecast:") {
+                    forecast = Some(op);
+                }
+            }
+            if let Some(op) = city {
+                if let Some((lang, query)) = op[7..].split_once(':') {
+                    let lang = match lang {
+                        "1" => "pl",
+                        "2" => "fr",
+                        _ => "en",
+                    };
+                    let _ = weather_send.send(Msg::Cities(
+                        query.to_string(),
+                        crate::desktop::cities(query, lang),
+                    ));
+                }
+            }
+            if let Some(op) = forecast {
+                let place = &op[9..];
+                let value = crate::desktop::forecast(place).unwrap_or_default();
+                let _ = weather_send.send(Msg::Weather(place.to_string(), value));
+            }
+        }
+    });
+    let (spot_tx, spot_rx) = channel::<i32>();
+    let spot_send = a.clone();
+    std::thread::spawn(move || {
+        let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
+        while let Ok(first) = spot_rx.recv() {
+            let value = latest_spot_command(std::iter::once(first).chain(spot_rx.try_iter()));
+            let _ = spot_send.send(Msg::Gain(spot_gain(value)));
+        }
+    });
     std::thread::spawn(move || unsafe {
         let _ = RoInitialize(RO_INIT_MULTITHREADED);
         let _ = send.send(Msg::Apps(catalog()));
@@ -681,20 +757,12 @@ pub fn work() -> (Sender<(String, i32)>, Receiver<Msg>) {
                 continue;
             }
             if op.starts_with("forecast:") || op.starts_with("cities:") {
-                let dst = send.clone();
-                std::thread::spawn(move || {
-                    let _ = RoInitialize(RO_INIT_MULTITHREADED);
-                    if let Some(place) = op.strip_prefix("forecast:") {
-                        let _ = dst.send(Msg::Weather(
-                            crate::desktop::forecast(place).unwrap_or_default(),
-                        ));
-                    } else {
-                        let _ = dst.send(Msg::Rows(
-                            "Locations".into(),
-                            crate::desktop::cities(&op[7..], ["en", "pl", "fr"][v as usize]),
-                        ));
-                    }
-                });
+                let request = if let Some(query) = op.strip_prefix("cities:") {
+                    format!("cities:{v}:{query}")
+                } else {
+                    op
+                };
+                let _ = weather_tx.send(request);
                 continue;
             }
             let res = match op.as_str() {
@@ -719,7 +787,7 @@ pub fn work() -> (Sender<(String, i32)>, Receiver<Msg>) {
                     }
                 }
                 "spot" => {
-                    let _ = send.send(Msg::Gain(spot_gain(v)));
+                    let _ = spot_tx.send(v);
                     Ok(())
                 }
                 "volume" => master(Some(v)).map(|_| ()),
@@ -779,6 +847,12 @@ pub fn work() -> (Sender<(String, i32)>, Receiver<Msg>) {
     });
     (tx, b)
 }
+fn latest_spot_command(commands: impl IntoIterator<Item = i32>) -> i32 {
+    // A refresh must not cancel a pending slider write.
+    commands
+        .into_iter()
+        .fold(-1, |last, next| if next >= 0 { next } else { last })
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -787,6 +861,18 @@ mod tests {
         assert!(music("SpotifyAB.SpotifyMusic"));
         assert!(music("Spotifast.exe"));
         assert!(!music("firefox"));
+    }
+    #[test]
+    fn spot_commands_keep_the_latest_write() {
+        assert_eq!(latest_spot_command([-1, 25, 50, -1]), 50);
+        assert_eq!(latest_spot_command([-1, -1]), -1);
+        assert_eq!(latest_spot_command([0, -1]), 0);
+    }
+    #[test]
+    fn spot_gain_parser_rejects_bad_values() {
+        assert_eq!(parse_spot_gain(b"a\tb\tc\td\te\tf\t67\n"), Some(67));
+        assert_eq!(parse_spot_gain(b"a\tb\tc\td\te\tf\t101"), None);
+        assert_eq!(parse_spot_gain(b"bad"), None);
     }
 }
 pub unsafe fn speakers() -> Result<Vec<(String, String)>> {
@@ -1043,6 +1129,80 @@ impl Events {
     }
 }
 
+fn spot_path() -> Option<std::path::PathBuf> {
+    // Prefer the executable belonging to the active audio session. This also
+    // supports portable installations outside the standard directory.
+    unsafe {
+        let sessions = (|| -> Result<Option<std::path::PathBuf>> {
+            let devices: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let outputs = devices.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+            for j in 0..outputs.GetCount()? {
+                let Ok(mgr) = outputs
+                    .Item(j)?
+                    .Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)
+                else {
+                    continue;
+                };
+                let list = mgr.GetSessionEnumerator()?;
+                for i in 0..list.GetCount()? {
+                    let Ok(session) = list
+                        .GetSession(i)
+                        .and_then(|s| s.cast::<IAudioSessionControl2>())
+                    else {
+                        continue;
+                    };
+                    let Ok(pid) = session.GetProcessId() else {
+                        continue;
+                    };
+                    let path = std::path::PathBuf::from(process(pid));
+                    if stem(&path.to_string_lossy()) == "spotifast" && path.is_file() {
+                        return Ok(Some(path));
+                    }
+                }
+            }
+            Ok(None)
+        })();
+        if let Ok(Some(path)) = sessions {
+            return Some(path);
+        }
+        use windows_sys::Win32::System::Registry::*;
+        let key = wide(r"Software\Microsoft\Windows\CurrentVersion\App Paths\spotifast.exe");
+        for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+            let mut buf = [0u16; 2048];
+            let mut bytes = std::mem::size_of_val(&buf) as u32;
+            if RegGetValueW(
+                root,
+                key.as_ptr(),
+                null(),
+                RRF_RT_REG_SZ,
+                null_mut(),
+                buf.as_mut_ptr().cast(),
+                &mut bytes,
+            ) == 0
+            {
+                let end = buf.iter().position(|v| *v == 0).unwrap_or(buf.len());
+                let path = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..end]));
+                if path.is_file() {
+                    return Some(path);
+                }
+            }
+        }
+    }
+    let standard = crate::config::local("Programs/Spotifast/spotifast.exe");
+    standard.is_file().then_some(standard)
+}
+
+fn parse_spot_gain(bytes: &[u8]) -> Option<i32> {
+    String::from_utf8_lossy(bytes)
+        .trim_end()
+        .split('\t')
+        .nth(6)?
+        .parse::<i32>()
+        .ok()
+        .filter(|v| (0..=100).contains(v))
+}
+
 /// Spotifast's own gain is independent of the Windows endpoint and session gains.
 fn spot_gain(change: i32) -> Option<i32> {
     use std::{
@@ -1050,10 +1210,7 @@ fn spot_gain(change: i32) -> Option<i32> {
         os::windows::process::CommandExt,
         process::{Command, Stdio},
     };
-    let path = crate::config::local("Programs/Spotifast/spotifast.exe");
-    if !path.is_file() {
-        return None;
-    }
+    let path = spot_path()?;
     let mut cmd = Command::new(path);
     if change < 0 {
         cmd.args(["now-playing", "--raw"]);
@@ -1063,10 +1220,23 @@ fn spot_gain(change: i32) -> Option<i32> {
     let mut child = cmd
         .creation_flags(0x08000000)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
+        .stdout(if change < 0 {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stderr(Stdio::null())
         .spawn()
         .ok()?;
+    let output = child.stdout.take().map(|stdout| {
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let result = stdout.take(65536).read_to_end(&mut bytes).map(|_| bytes);
+            let _ = tx.send(result);
+        });
+        rx
+    });
     let deadline = std::time::Instant::now() + Duration::from_millis(2500);
     loop {
         if let Some(status) = child.try_wait().ok()? {
@@ -1085,17 +1255,9 @@ fn spot_gain(change: i32) -> Option<i32> {
     if change >= 0 {
         return Some(change);
     }
-    let mut buf = String::new();
-    child
-        .stdout
-        .take()?
-        .take(65536)
-        .read_to_string(&mut buf)
+    let bytes = output?
+        .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+        .ok()?
         .ok()?;
-    buf.trim_end()
-        .split('\t')
-        .nth(6)?
-        .parse::<i32>()
-        .ok()
-        .filter(|v| (0..=100).contains(v))
+    parse_spot_gain(&bytes)
 }
